@@ -1,0 +1,39 @@
+﻿0 HEAD
+1 GEDC
+2 VERS 7.0
+
+0 @I1@ INDI
+1 NAME Anna /Müller/
+2 GIVN Anna
+2 SURN Müller
+2 TYPE MARRIED
+
+0 @I2@ INDI
+1 NAME Berta /Schmidt/
+2 GIVN Berta
+2 SURN Schmidt
+2 TYPE MARRIED
+
+0 @I3@ INDI
+1 NAME Clara /Meier/
+2 GIVN Clara
+2 SURN Meier
+2 TYPE WIDOWED
+
+0 @I4@ INDI
+1 NAME Dora /Schulze/
+2 GIVN Dora
+2 SURN Schulze
+2 TYPE WIDOWED
+
+0 @I5@ INDI
+1 NAME Peter /Klein/
+2 GIVN Peter
+2 SURN Klein
+
+0 @I6@ INDI
+1 NAME Karl /Fischer/
+2 GIVN Karl
+2 SURN Fischer
+
+0 TRLR
