@@ -36,4 +36,10 @@
 2 GIVN Karl
 2 SURN Fischer
 
+0 @I7@ INDI
+1 NAME Erika /Weber/
+2 GIVN Erika
+2 SURN Weber
+2 TYPE DIVORCED
+
 0 TRLR

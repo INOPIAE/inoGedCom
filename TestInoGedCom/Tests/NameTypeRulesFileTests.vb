@@ -43,6 +43,9 @@ Public Class NameTypeRulesFileTests
         engine.AddRule(
             New WidowedNameRule())
 
+        engine.AddRule(
+            New DivorcedNameRule())
+
         ' Act
 
         Dim result =
@@ -60,7 +63,7 @@ Public Class NameTypeRulesFileTests
 
         Assert.That(
             result.Changes,
-            [Is].EqualTo(4))
+            [Is].EqualTo(5))
 
         Assert.That(outputLines.NormalizeGedcom(), [Is].EqualTo(expectedLines.NormalizeGedcom()))
 
