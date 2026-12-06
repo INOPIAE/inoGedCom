@@ -1,0 +1,20 @@
+﻿0 @I1@ INDI
+1 NAME Anna /Müller geb./
+2 GIVN Anna
+2 SURN Müller geb.
+1 SEX F
+0 @I2@ INDI
+1 NAME Berta /Schmidt geb/
+2 GIVN Berta
+2 SURN Schmidt geb
+1 SEX F
+0 @I3@ INDI
+1 NAME Peter /Meier/
+2 GIVN Peter
+2 SURN Meier
+1 SEX M
+0 @I4@ INDI
+1 NAME Karl /Schulze/
+2 GIVN Karl
+2 SURN Schulze
+1 SEX M

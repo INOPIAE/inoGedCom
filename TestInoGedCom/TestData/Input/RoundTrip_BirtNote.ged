@@ -1,0 +1,16 @@
+﻿0 @I1@ INDI
+1 NAME Anna /Müller/
+2 GIVN Anna
+2 SURN Müller
+1 SEX F
+1 BIRT
+2 DATE 12 MAR 1901
+2 PLAC Berlin
+1 NOTE Testnotiz
+
+0 @I2@ INDI
+1 NAME Peter /Schmidt/
+2 GIVN Peter
+2 SURN Schmidt
+1 SEX M
+1 NOTE Zweite Notiz

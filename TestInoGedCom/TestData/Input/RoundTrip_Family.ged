@@ -1,0 +1,19 @@
+﻿0 @I1@ INDI
+1 NAME Johann /Müller/
+1 SEX M
+
+0 @I2@ INDI
+1 NAME Anna /Schmidt/
+1 SEX F
+
+0 @I3@ INDI
+1 NAME Karl /Müller/
+1 SEX M
+
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 MARR
+2 DATE 12 MAR 1901
+2 PLAC Berlin

@@ -1,0 +1,44 @@
+# .NET Build & Output
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+[Pp]ublish/
+*.user
+*.userosscache
+*.sln.docstates
+*.suo
+*.userprefs
+*.csproj.user
+*.vbproj.user
+*.dbmdl
+*.jfm
+*.pfx
+*.publishsettings
+*.appx
+*.appxbundle
+*.msix
+*.msixbundle
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.DotSettings.user
+_ReSharper*/
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+
+# NuGet & Paket-Cache
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.assets.json
+
+# Lokale Umgebung & Secrets
+.env
+*.local

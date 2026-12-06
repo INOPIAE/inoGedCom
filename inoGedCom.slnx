@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Projektmappenelemente/">
+    <File Path=".gitignore" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="inoGedCom.Core/inoGedCom.Core.vbproj" />
+  <Project Path="TestInoGedCom/TestInoGedCom.vbproj" />
+</Solution>
