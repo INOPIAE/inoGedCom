@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using inoGedCom.Core;
 using inoGedCom.Core.Interfaces;
 using inoGedCom.Core.Models;
 using inoGedCom.Core.Parser;
@@ -51,7 +52,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Rules.Add(
             new RuleItemViewModel
             {
-                Name = "Verheirateter Name",
+                Name = "Name nach Heirat",
                 Description = "geb. → TYPE MARRIED",
                 IsEnabled = true,
                 RuleType = typeof(MarriedNameRule)
@@ -60,7 +61,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Rules.Add(
             new RuleItemViewModel
             {
-                Name = "Verwitweter Name",
+                Name = "Name verwitwet",
                 Description = "verw. → TYPE WIDOWED",
                 IsEnabled = true,
                 RuleType = typeof(WidowedNameRule)
@@ -69,7 +70,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Rules.Add(
             new RuleItemViewModel
             {
-                Name = "Geschiedener Name",
+                Name = "Name nach Scheidung",
                 Description = "gesch. → TYPE DIVORCED",
                 IsEnabled = true,
                 RuleType = typeof(DivorcedNameRule)
@@ -213,5 +214,40 @@ public partial class MainWindowViewModel : ViewModelBase
 
         AppendLog(
             $"Datei gespeichert: {file}");
+    }
+
+    [RelayCommand]
+    private void Analyze()
+    {
+        if (_document is null)
+        {
+            StatusMessage = "Keine Datei geladen";
+            return;
+        }
+
+        LogText = "";
+
+        var analyzer =
+            new RuleAnalyzer();
+
+        var results =
+            analyzer.Analyze(_document);
+
+        int total = 0;
+
+        foreach (var result in results)
+        {
+            total += result.MatchCount;
+
+            AppendLog(
+                $"{result.RuleName}: {result.MatchCount} Treffer");
+        }
+
+        AppendLog("");
+        AppendLog(
+            $"Gesamt: {total} geplante Änderungen");
+
+        StatusMessage =
+            "Analyse abgeschlossen";
     }
 }

@@ -146,7 +146,8 @@
             <Button Content="Analysieren"
                     Width="130"
                     HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center" />
+                    VerticalContentAlignment="Center"
+			        Command="{Binding AnalyzeCommand}" />
 
             <Button Content="Transformieren"
                     Width="130"
