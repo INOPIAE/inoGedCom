@@ -4,5 +4,6 @@
     <File Path="README.md" />
   </Folder>
   <Project Path="inoGedCom.Core/inoGedCom.Core.vbproj" />
+  <Project Path="inoGedCom.UI.Avalonia/inoGedCom.UI.Avalonia.csproj" />
   <Project Path="TestInoGedCom/TestInoGedCom.vbproj" />
 </Solution>

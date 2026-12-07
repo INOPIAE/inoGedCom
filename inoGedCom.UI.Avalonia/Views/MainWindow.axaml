@@ -1,0 +1,167 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:inoGedCom.UI.Avalonia.ViewModels"
+    x:Class="inoGedCom.UI.Avalonia.Views.MainWindow"
+    x:DataType="vm:MainWindowViewModel"
+    Width="1000"
+    Height="700"
+    Title="inoGedCom">
+
+    <Grid Margin="20"
+        RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto">
+
+        <!-- Kopf -->
+        <TextBlock Grid.Row="0"
+                   Text="inoGedCom"
+                   FontSize="24"
+                   FontWeight="Bold" />
+
+        <!-- Datei -->
+        <Border Grid.Row="1"
+                Margin="0,15,0,0"
+                Padding="10">
+
+            <Grid ColumnDefinitions="Auto,*">
+
+                <Button Grid.Column="0"
+                        Content="GEDCOM-Datei öffnen"
+                        Command="{Binding OpenFileCommand}"
+				        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center" />
+
+                <TextBlock Grid.Column="1"
+                           Margin="15,0,0,0"
+                           VerticalAlignment="Center"
+                           Text="{Binding FileName}" />
+
+            </Grid>
+
+        </Border>
+
+        <!-- Statistik -->
+        <GroupBox Grid.Row="2"
+                  Margin="0,15,0,0"
+                  Header="Statistik">
+
+            <Grid Margin="10"
+                  ColumnDefinitions="150,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+
+                <TextBlock Grid.Row="0"
+                           Grid.Column="0"
+                           Text="Version:" />
+
+                <TextBlock Grid.Row="0"
+                           Grid.Column="1"
+                           Text="{Binding Version}" />
+
+                <TextBlock Grid.Row="1"
+                           Grid.Column="0"
+                           Text="Personen:" />
+
+                <TextBlock Grid.Row="1"
+                           Grid.Column="1"
+                           Text="{Binding Individuals}" />
+
+                <TextBlock Grid.Row="2"
+                           Grid.Column="0"
+                           Text="Familien:" />
+
+                <TextBlock Grid.Row="2"
+                           Grid.Column="1"
+                           Text="{Binding Families}" />
+
+                <TextBlock Grid.Row="3"
+                           Grid.Column="0"
+                           Text="Quellen:" />
+
+                <TextBlock Grid.Row="3"
+                           Grid.Column="1"
+                           Text="{Binding Sources}" />
+
+            </Grid>
+
+        </GroupBox>
+
+        <!-- Regeln -->
+        <GroupBox Grid.Row="3"
+                  Margin="0,15,0,0"
+                  Header="Regeln">
+
+            <ItemsControl ItemsSource="{Binding Rules}">
+
+                <ItemsControl.ItemTemplate>
+
+                    <DataTemplate>
+
+                        <CheckBox IsChecked="{Binding IsEnabled}">
+
+                            <StackPanel>
+
+                                <TextBlock Text="{Binding Name}" />
+
+                                <TextBlock Text="{Binding Description}"
+                                           Opacity="0.7"
+                                           FontSize="11" />
+
+                            </StackPanel>
+
+                        </CheckBox>
+
+                    </DataTemplate>
+
+                </ItemsControl.ItemTemplate>
+
+            </ItemsControl>
+
+        </GroupBox>
+		
+        <GroupBox Grid.Row="4"
+                  Margin="0,15,0,0"
+                  Header="Status / Protokoll">
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+
+                <TextBox Text="{Binding LogText}"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap" />
+
+            </ScrollViewer>
+
+        </GroupBox>
+		
+		<TextBlock Grid.Row="5"
+           Margin="0,10,0,0"
+           Text="{Binding StatusMessage}"
+           FontWeight="SemiBold" />
+		
+        <!-- Buttons -->
+        <StackPanel Grid.Row="6"
+                    Margin="0,15,0,0"
+                    Orientation="Horizontal"
+                    Spacing="10">
+
+            <Button Content="Analysieren"
+                    Width="130"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center" />
+
+            <Button Content="Transformieren"
+                    Width="130"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Command="{Binding TransformCommand}"  />
+
+            <Button Content="Speichern"
+                    Width="130"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Command="{Binding SaveCommand}" />
+
+        </StackPanel>
+
+    </Grid>
+
+</Window>

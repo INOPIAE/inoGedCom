@@ -1,0 +1,10 @@
+﻿using System.Threading.Tasks;
+
+namespace inoGedCom.UI.Avalonia.Services;
+
+public interface IFileDialogService
+{
+    Task<string?> OpenGedcomFileAsync();
+
+    Task<string?> SaveGedcomFileAsync();
+}

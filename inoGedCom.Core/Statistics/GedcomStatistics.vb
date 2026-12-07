@@ -12,6 +12,24 @@ Namespace Statistics
 
         Public ReadOnly Property RecordTypes As New Dictionary(Of String, Integer)
 
+        Public ReadOnly Property Individuals As Integer
+            Get
+                Return GetCount("INDI")
+            End Get
+        End Property
+
+        Public ReadOnly Property Families As Integer
+            Get
+                Return GetCount("FAM")
+            End Get
+        End Property
+
+        Public ReadOnly Property Sources As Integer
+            Get
+                Return GetCount("SOUR")
+            End Get
+        End Property
+
         Public Overrides Function ToString() As String
 
             Dim sb As New Text.StringBuilder()
@@ -31,6 +49,15 @@ Namespace Statistics
 
         End Function
 
+        Private Function GetCount(tag As String) As Integer
+
+            If RecordTypes.ContainsKey(tag) Then
+                Return RecordTypes(tag)
+            End If
+
+            Return 0
+
+        End Function
     End Class
 
 End Namespace
