@@ -1,4 +1,5 @@
 ﻿Imports System.Text.RegularExpressions
+Imports inoGedCom.Core.Enums
 Imports inoGedCom.Core.Models
 
 Namespace Rules
@@ -8,7 +9,10 @@ Namespace Rules
 
         Protected MustOverride ReadOnly Property Pattern As String
 
-        Protected MustOverride ReadOnly Property GedcomNameType As String
+
+        Protected MustOverride ReadOnly Property Gedcom7Type As String
+
+        Protected MustOverride ReadOnly Property Gedcom551Type As String
 
         Public Overrides Function Apply(
             context As RuleContext
@@ -71,20 +75,39 @@ Namespace Rules
                     Dim typeNode =
                         EnsureTypeNode(nameNode)
 
-                    typeNode.Value =
-                        GedcomNameType
+                    typeNode.Value = GetTypeValue(context.Document)
 
                     AddChange()
 
                     AddMessage(
                         indi,
-                        $"Nachname '{surname}' als {GedcomNameType} gekennzeichnet")
+                        $"Nachname '{surname}' als {GetTypeValue(context.Document)} gekennzeichnet")
 
                 Next
 
             Next
 
             Return Result
+
+        End Function
+
+        Private Function GetTypeValue(document As GedcomDocument) As String
+
+            Select Case document.Version
+
+                Case GedcomVersion.V70
+                    Return Gedcom7Type
+
+                Case GedcomVersion.V551
+                    Return Gedcom551Type
+
+                Case GedcomVersion.V55
+                    Return Gedcom551Type
+
+                Case Else
+                    Return Gedcom7Type
+
+            End Select
 
         End Function
 

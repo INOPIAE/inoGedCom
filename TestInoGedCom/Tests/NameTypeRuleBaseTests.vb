@@ -1,6 +1,7 @@
-﻿Imports NUnit.Framework
+﻿Imports inoGedCom.Core.Enums
 Imports inoGedCom.Core.Models
 Imports inoGedCom.Core.Rules
+Imports NUnit.Framework
 
 <TestFixture>
 Public Class NameTypeRuleBaseTests
@@ -14,9 +15,15 @@ Public Class NameTypeRuleBaseTests
             End Get
         End Property
 
-        Protected Overrides ReadOnly Property GedcomNameType As String
+        Protected Overrides ReadOnly Property Gedcom7Type As String
             Get
                 Return "TESTTYPE"
+            End Get
+        End Property
+
+        Protected Overrides ReadOnly Property Gedcom551Type As String
+            Get
+                Return "testtype"
             End Get
         End Property
 
@@ -72,6 +79,53 @@ Public Class NameTypeRuleBaseTests
         Assert.That(
             typeNode.Value,
             [Is].EqualTo("TESTTYPE"))
+
+    End Sub
+
+    <Test>
+    Public Sub Rule_Should_Use_V551_Type()
+
+        Dim document As New GedcomDocument()
+
+        document.Version =
+            GedcomVersion.V551
+
+        Dim indi As New GedcomRecord With {
+            .Tag = "INDI"
+        }
+
+        Dim nameNode As New GedcomNode With {
+            .Level = 1,
+            .Tag = "NAME",
+            .Value = "Anna /Müller test./"
+        }
+
+        Dim surnNode As New GedcomNode With {
+            .Level = 2,
+            .Tag = "SURN",
+            .Value = "Müller test."
+        }
+
+        nameNode.AddChild(surnNode)
+        indi.AddChild(nameNode)
+        document.Records.Add(indi)
+
+        Dim rule As New TestNameTypeRule()
+
+        Dim result =
+            rule.Apply(
+                New RuleContext(document))
+
+        Dim typeNode =
+            nameNode.FindFirstChild("TYPE")
+
+        Assert.That(
+            result.Changes,
+            [Is].EqualTo(1))
+
+        Assert.That(
+            typeNode.Value,
+            [Is].EqualTo("testtype"))
 
     End Sub
 

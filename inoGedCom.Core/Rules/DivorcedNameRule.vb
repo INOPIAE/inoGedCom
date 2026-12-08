@@ -11,9 +11,15 @@ Namespace Rules
             End Get
         End Property
 
-        Protected Overrides ReadOnly Property GedcomNameType As String
+        Protected Overrides ReadOnly Property Gedcom7Type As String
             Get
                 Return "DIVORCED"
+            End Get
+        End Property
+
+        Protected Overrides ReadOnly Property Gedcom551Type As String
+            Get
+                Return "divorced"
             End Get
         End Property
 

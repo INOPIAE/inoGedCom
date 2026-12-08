@@ -1,4 +1,5 @@
-﻿Imports inoGedCom.Core.Parser
+﻿Imports inoGedCom.Core.Enums
+Imports inoGedCom.Core.Parser
 Imports NUnit.Framework
 
 Namespace Tests
@@ -214,6 +215,49 @@ Namespace Tests
 
         End Sub
 
+        <Test>
+        Public Sub Parser_Should_Set_V551()
+
+            Dim lines = {
+                "0 HEAD",
+                "1 GEDC",
+                "2 VERS 5.5.1",
+                "0 TRLR"
+            }
+
+            Dim parser As New Gedcom7Parser()
+
+            Dim document =
+                parser.Parse(lines)
+
+            Assert.That(
+                document.Version,
+                [Is].EqualTo(
+                    GedcomVersion.V551))
+
+        End Sub
+
+        <Test>
+        Public Sub Parser_Should_Set_V70()
+
+            Dim lines = {
+                "0 HEAD",
+                "1 GEDC",
+                "2 VERS 7.0",
+                "0 TRLR"
+            }
+
+            Dim parser As New Gedcom7Parser()
+
+            Dim document =
+                parser.Parse(lines)
+
+            Assert.That(
+                document.Version,
+                [Is].EqualTo(
+                    GedcomVersion.V70))
+
+        End Sub
     End Class
 
 End Namespace

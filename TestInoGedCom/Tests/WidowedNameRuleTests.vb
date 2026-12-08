@@ -1,4 +1,6 @@
-﻿Imports inoGedCom.Core.Parser
+﻿Imports inoGedCom.Core.Enums
+Imports inoGedCom.Core.Models
+Imports inoGedCom.Core.Parser
 Imports inoGedCom.Core.Rules
 Imports inoGedCom.Core.Services
 Imports inoGedCom.Core.Writer
@@ -177,6 +179,52 @@ Namespace Tests
             Assert.That(
                 result.Changes,
                 [Is].EqualTo(1))
+
+        End Sub
+
+        <Test>
+        Public Sub WidowedNameRule_Should_Use_V551_Type()
+
+            Dim doc As New GedcomDocument()
+
+            doc.Version =
+                GedcomVersion.V551
+
+            Dim indi As New GedcomRecord With {
+                .Tag = "INDI",
+                .XRefId = "@I1@"
+            }
+
+            Dim nameNode As New GedcomNode With {
+                .Level = 1,
+                .Tag = "NAME",
+                .Value = "Anna /Müller verw./"
+            }
+
+            nameNode.AddChild(
+                New GedcomNode With {
+                    .Level = 2,
+                    .Tag = "SURN",
+                    .Value = "Müller verw."
+                })
+
+            indi.AddChild(nameNode)
+
+            doc.Records.Add(indi)
+
+            Dim context =
+                New RuleContext(doc)
+
+            Dim rule As New WidowedNameRule()
+
+            rule.Apply(context)
+
+            Dim typeNode =
+                nameNode.FindFirstChild("TYPE")
+
+            Assert.That(
+                typeNode.Value,
+                [Is].EqualTo("widowed"))
 
         End Sub
 
