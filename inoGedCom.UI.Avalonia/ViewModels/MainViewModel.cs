@@ -84,11 +84,22 @@ public partial class MainWindowViewModel : ViewModelBase
         Rules.Add(
             new RuleItemViewModel
             {
+                Name = "Orte bereinigen",
+                Description = "PLAC ',,,' entfernen und _LOC ergänzen",
+                IsEnabled = true,
+                RuleType = typeof(PlaceCleanupRule)
+            });
+
+        Rules.Add(
+            new RuleItemViewModel
+            {
                 Name = "_LOC für Wohnorte ergänzen",
                 Description = "RESI/PLAC → vorhandene _LOC-Referenz ergänzen",
                 IsEnabled = true,
                 RuleType = typeof(ResidenceLocAssignmentRule)
             });
+
+
     }
 
     [RelayCommand]
