@@ -1,117 +1,221 @@
-﻿Imports inoGedCom.Core.Models
+﻿Imports System.Text.RegularExpressions
+Imports inoGedCom.Core.Models
 Imports inoGedCom.Core.Rules
 Imports inoGedCom.Core.Services
+Imports System.Linq
 
 Namespace Rules
 
     ''' <summary>
-    ''' Entfernt abschließende ",,," aus PLAC-Werten und ergänzt
-    ''' fehlende _LOC-Referenzen anhand vorhandener Ortsdefinitionen.
+    ''' Bereinigt PLAC-Werte und ergänzt fehlende _LOC-Referenzen.
     ''' </summary>
     ''' <remarks>
-    ''' Beispiel:
+    ''' Unterstützte Fälle:
     '''
-    ''' <![CDATA[
-    ''' 0 @P1103@ _LOC
-    ''' 1 NAME Lerbach
+    ''' PLAC Lerbach,,,
+    '''     -> PLAC Lerbach
     '''
-    ''' 1 DEAT
-    ''' 2 PLAC Lerbach,,,
-    ''' ]]>
+    ''' PLAC Lerbach, Hs.Nr. 18
+    '''     -> PLAC Lerbach
+    '''     -> ADDR Hs.Nr. 18
+    '''     -> _LOC ergänzen
     '''
-    ''' wird zu:
+    ''' Die Regel ergänzt nur dann einen _LOC-Knoten,
+    ''' wenn eine passende _LOC-Definition existiert.
     '''
-    ''' <![CDATA[
-    ''' 1 DEAT
-    ''' 2 PLAC Lerbach
-    ''' 3 _LOC @P1103@
-    ''' ]]>
-    '''
-    ''' Die Regel verarbeitet ausschließlich PLAC-Werte,
-    ''' die exakt mit ",,," enden.
+    ''' Mehrstufige Ortsangaben wie
+    ''' "Dorste, Auf der Meyerbreite"
+    ''' werden bewusst nicht behandelt.
     ''' </remarks>
     Public Class PlaceCleanupRule
         Inherits RuleBase
 
-        Public Overrides Function Apply(
-            context As RuleContext
-        ) As RuleResult
+        Public Overrides Function Apply(context As RuleContext) As RuleResult
 
             Dim walker As New GedcomWalker()
 
-            Dim placeDictionary =
-                BuildLocationNameDictionary(
-                    context.Document,
-                    walker)
+            ' Ortsdefinitionen (_LOC) als Dictionary aufbauen:
+            '
+            ' Lerbach -> @P1103@
+            ' Dorste  -> @P417@
+            '
+            ' Wird später sowohl für die _LOC-Ergänzung
+            ' als auch für die Ortsbereinigung verwendet.
+            Dim placeDictionary = BuildLocationNameDictionary(context.Document, walker)
 
-            For Each placNode In
-                walker.FindNodes(
-                    context.Document,
-                    "PLAC")
+            Dim placeNodes = walker.FindNodes(context.Document, "PLAC").ToList()
 
-                If String.IsNullOrWhiteSpace(
-                    placNode.Value) Then
+            For Each placNode In placeNodes
+
+                If String.IsNullOrWhiteSpace(placNode.Value) Then
 
                     Continue For
 
                 End If
 
-                Dim originalValue =
-                    placNode.Value.Trim()
+                Dim originalValue = placNode.Value.Trim()
 
-                Dim normalizedValue =
-                    originalValue
+                Dim normalizedPlace = originalValue
 
-                Dim changedPlace As Boolean = False
+                ' Wird gefüllt wenn ein
+                ' RESI-Ort mit Hausnummer erkannt wurde.
+                '
+                ' Beispiel:
+                ' Lerbach, Hs.Nr. 18
+                Dim addressPart As String = Nothing
 
-                If originalValue.EndsWith(",,,") Then
+                ' ------------------------------------------------
+                ' Fall 1:
+                '
+                ' PLAC Lerbach,,,
+                '
+                ' =>
+                '
+                ' PLAC Lerbach
+                ' ------------------------------------------------
 
-                    normalizedValue =
-                        originalValue.Substring(
-                            0,
-                            originalValue.Length - 3).Trim()
+                If normalizedPlace.EndsWith(",,,") Then
 
-                    placNode.Value =
-                        normalizedValue
+                    normalizedPlace = normalizedPlace.Substring(0, normalizedPlace.Length - 3).Trim()
 
-                    changedPlace = True
+                    placNode.Value = normalizedPlace
 
                     AddChange()
 
-                    Dim record =
-                        placNode.GetRootRecord()
+                    Dim record = placNode.GetRootRecord()
 
                     If record IsNot Nothing Then
 
-                        AddMessage(
-                            record,
-                            $"PLAC '{originalValue}' → '{normalizedValue}' bereinigt")
+                        AddMessage(record, $"PLAC '{originalValue}' → '{normalizedPlace}' bereinigt")
 
                     End If
 
                 End If
 
-                Dim locNode =
-                    placNode.FindFirstChild("_LOC")
+                ' ------------------------------------------------
+                ' Fall 2:
+                '
+                ' RESI
+                '   PLAC Lerbach, Hs.Nr. 18
+                '
+                ' =>
+                '
+                ' RESI
+                '   PLAC Lerbach
+                '   ADDR Hs.Nr. 18
+                '
+                ' Nur wenn der hintere Teil mindestens
+                ' eine Ziffer enthält.
+                '
+                ' Dadurch werden Ortshierarchien wie
+                '
+                ' Dorste, Auf der Meyerbreite
+                '
+                ' bewusst NICHT verändert.
+                ' ------------------------------------------------
 
-                If locNode IsNot Nothing Then
+                If placNode.Parent IsNot Nothing AndAlso
+                    String.Equals(placNode.Parent.Tag, "RESI", StringComparison.OrdinalIgnoreCase) Then
+
+                    Dim parts = normalizedPlace.Split(","c)
+
+                    If parts.Length = 2 Then
+
+                        Dim placePart = parts(0).Trim()
+
+                        Dim candidateAddress = parts(1).Trim()
+
+                        If ContainsDigit(candidateAddress) Then
+
+                            normalizedPlace = placePart
+
+                            addressPart = candidateAddress
+
+                            If placNode.Value <> placePart Then
+
+                                placNode.Value = placePart
+
+                                AddChange()
+
+                                Dim record = placNode.GetRootRecord()
+
+                                If record IsNot Nothing Then
+
+                                    AddMessage(
+                                record,
+                                $"PLAC '{originalValue}' → '{placePart}' bereinigt")
+
+                                End If
+
+                            End If
+
+                        End If
+
+                    End If
+
+                End If
+
+                ' ------------------------------------------------
+                ' Fehlendes ADDR ergänzen
+                '
+                ' Aus:
+                '   PLAC Lerbach, Hs.Nr. 18
+                '
+                ' Wird:
+                '   PLAC Lerbach
+                '   ADDR Hs.Nr. 18
+                ' ------------------------------------------------
+
+                If Not String.IsNullOrWhiteSpace(addressPart) Then
+
+                    Dim existingAddress = placNode.Parent.FindFirstChild("ADDR")
+
+                    ' Vorhandene ADDR-Angaben niemals überschreiben
+                    If existingAddress Is Nothing Then
+
+                        placNode.Parent.AddChild(New GedcomNode With {
+                        .Level = placNode.Level,
+                        .Tag = "ADDR",
+                        .Value = addressPart
+                    })
+
+                        AddChange()
+
+                        Dim record = placNode.GetRootRecord()
+
+                        If record IsNot Nothing Then
+
+                            AddMessage(record, $"ADDR '{addressPart}' ergänzt")
+
+                        End If
+
+                    End If
+
+                End If
+
+                ' ------------------------------------------------
+                ' _LOC ergänzen
+                '
+                ' Nur wenn:
+                ' - noch kein _LOC vorhanden ist
+                ' - eine passende Ortsdefinition existiert
+                ' ------------------------------------------------
+
+                If placNode.FindFirstChild("_LOC") IsNot Nothing Then
 
                     Continue For
 
                 End If
 
-                If Not placeDictionary.ContainsKey(
-                    normalizedValue) Then
+                If Not placeDictionary.ContainsKey(normalizedPlace) Then
 
                     Continue For
 
                 End If
 
-                Dim locId =
-                    placeDictionary(normalizedValue)
+                Dim locId = placeDictionary(normalizedPlace)
 
-                placNode.AddChild(
-                    New GedcomNode With {
+                placNode.AddChild(New GedcomNode With {
                         .Level = placNode.Level + 1,
                         .Tag = "_LOC",
                         .Value = locId
@@ -119,14 +223,11 @@ Namespace Rules
 
                 AddChange()
 
-                Dim rootRecord =
-                    placNode.GetRootRecord()
+                Dim rootRecord = placNode.GetRootRecord()
 
                 If rootRecord IsNot Nothing Then
 
-                    AddMessage(
-                        rootRecord,
-                        $"_LOC {locId} für PLAC '{normalizedValue}' ergänzt")
+                    AddMessage(rootRecord, $"_LOC {locId} für PLAC '{normalizedPlace}' ergänzt")
 
                 End If
 
@@ -136,38 +237,27 @@ Namespace Rules
 
         End Function
 
-        ''' <summary>
-        ''' Erstellt ein Nachschlagewerk aus Ortsname → _LOC-XRefId.
-        ''' </summary>
-        Private Function BuildLocationNameDictionary(
-            document As GedcomDocument,
-            walker As GedcomWalker
-        ) As Dictionary(Of String, String)
+        Private Function ContainsDigit(value As String) As Boolean
 
-            Dim result As New Dictionary(
-                Of String,
-                String)(
-                StringComparer.OrdinalIgnoreCase)
+            Return Regex.IsMatch(value, "\d")
 
-            For Each locRecord In
-                walker.FindRecords(
-                    document,
-                    "_LOC")
+        End Function
 
-                Dim locId =
-                    If(
-                        locRecord.XRefId,
-                        String.Empty).Trim()
+        Private Function BuildLocationNameDictionary(document As GedcomDocument, walker As GedcomWalker) As Dictionary(Of String, String)
 
-                If String.IsNullOrWhiteSpace(
-                    locId) Then
+            Dim result As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+
+            For Each locRecord In walker.FindRecords(document, "_LOC")
+
+                Dim locId = If(locRecord.XRefId, String.Empty).Trim()
+
+                If String.IsNullOrWhiteSpace(locId) Then
 
                     Continue For
 
                 End If
 
-                Dim nameNode =
-                    locRecord.FindFirstChild("NAME")
+                Dim nameNode = locRecord.FindFirstChild("NAME")
 
                 If nameNode Is Nothing Then
 
@@ -175,24 +265,17 @@ Namespace Rules
 
                 End If
 
-                Dim locationName =
-                    If(
-                        nameNode.Value,
-                        String.Empty).Trim()
+                Dim locationName = If(nameNode.Value, String.Empty).Trim()
 
-                If String.IsNullOrWhiteSpace(
-                    locationName) Then
+                If String.IsNullOrWhiteSpace(locationName) Then
 
                     Continue For
 
                 End If
 
-                If Not result.ContainsKey(
-                    locationName) Then
+                If Not result.ContainsKey(locationName) Then
 
-                    result.Add(
-                        locationName,
-                        locId)
+                    result.Add(locationName, locId)
 
                 End If
 
