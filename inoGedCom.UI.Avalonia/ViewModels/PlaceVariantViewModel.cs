@@ -6,6 +6,9 @@ public partial class PlaceVariantViewModel
     : ObservableObject
 {
     [ObservableProperty]
+    private bool isSelected;
+
+    [ObservableProperty]
     private string variante = "";
 
     [ObservableProperty]

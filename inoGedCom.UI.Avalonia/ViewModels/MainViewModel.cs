@@ -342,4 +342,21 @@ public partial class MainWindowViewModel : ViewModelBase
             $"Ortsanalyse exportiert: {file}");
     }
 
+    [RelayCommand]
+    private void SelectAllPlaces()
+    {
+        foreach (var place in PlaceVariants)
+        {
+            place.IsSelected = true;
+        }
+    }
+
+    [RelayCommand]
+    private void DeselectAllPlaces()
+    {
+        foreach (var place in PlaceVariants)
+        {
+            place.IsSelected = false;
+        }
+    }
 }

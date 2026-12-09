@@ -126,51 +126,76 @@
 
         <!-- Ortsanalyse -->
 
-        <GroupBox Grid.Row="4"
-                  Margin="0,15,0,0"
-                  Header="Ortsanalyse">
+		<GroupBox Grid.Row="4"
+			   Margin="0,15,0,0"
+			   Header="Ortsanalyse">
 
-            <DataGrid ItemsSource="{Binding PlaceVariants}"
-                      AutoGenerateColumns="False"
-                      Margin="5">
+			<Grid RowDefinitions="*,Auto">
 
-                <DataGrid.Columns>
+				<DataGrid Grid.Row="0"
+						  ItemsSource="{Binding PlaceVariants}"
+						  AutoGenerateColumns="False"
+						  Margin="5">
 
-                    <DataGridTextColumn
-                        Header="Variante"
-                        Binding="{Binding Variante}"
-                        Width="3*" />
+					<DataGrid.Columns>
 
-                    <DataGridTextColumn
-                        Header="_LOC"
-                        Binding="{Binding LocId}"
-                        Width="*" />
+						<DataGridCheckBoxColumn
+							Header="Auswahl"
+							Binding="{Binding IsSelected}"
+							Width="Auto" />
 
-                    <DataGridTextColumn
-                        Header="Ortsdefinition"
-                        Binding="{Binding Ortsdefinition}"
-                        Width="2*" />
+						<DataGridTextColumn
+							Header="Variante"
+							Binding="{Binding Variante}"
+							Width="3*" />
 
-                    <DataGridTextColumn
-                        Header="Anzahl"
-                        Binding="{Binding Anzahl}"
-                        Width="Auto" />
+						<DataGridTextColumn
+							Header="_LOC"
+							Binding="{Binding LocId}"
+							Width="*" />
 
-                    <DataGridCheckBoxColumn
-                        Header="RESI"
-                        Binding="{Binding IstResiMitKomma}"
-                        Width="Auto" />
+						<DataGridTextColumn
+							Header="Ortsdefinition"
+							Binding="{Binding Ortsdefinition}"
+							Width="2*" />
 
-                    <DataGridCheckBoxColumn
-                        Header="Definition"
-                        Binding="{Binding NurDefinition}"
-                        Width="Auto" />
+						<DataGridTextColumn
+							Header="Anzahl"
+							Binding="{Binding Anzahl}"
+							Width="Auto" />
 
-                </DataGrid.Columns>
+						<DataGridCheckBoxColumn
+							Header="RESI"
+							Binding="{Binding IstResiMitKomma}"
+							Width="Auto" />
 
-            </DataGrid>
+						<DataGridCheckBoxColumn
+							Header="Definition"
+							Binding="{Binding NurDefinition}"
+							Width="Auto" />
 
-        </GroupBox>
+					</DataGrid.Columns>
+
+				</DataGrid>
+
+				<StackPanel Grid.Row="1"
+							Margin="5"
+							Orientation="Horizontal"
+							Spacing="10">
+
+					<Button Content="Alle auswählen"
+							Command="{Binding SelectAllPlacesCommand}"
+							Width="140" />
+
+					<Button Content="Alle abwählen"
+							Command="{Binding DeselectAllPlacesCommand}"
+							Width="140" />
+
+				</StackPanel>
+
+			</Grid>
+
+		</GroupBox>
 
         <!-- Status / Protokoll -->
 
