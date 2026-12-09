@@ -1,8 +1,6 @@
 ﻿Imports inoGedCom.Core.Interfaces
 Imports inoGedCom.Core.Models
 Imports inoGedCom.Core.Rules
-Imports inoGedCom.Interfaces
-Imports inoGedCom.Models
 
 Namespace Services
 
@@ -10,17 +8,13 @@ Namespace Services
 
         Private ReadOnly _rules As New List(Of IGedcomRule)
 
-        Public Sub AddRule(
-            rule As IGedcomRule
-        )
+        Public Sub AddRule(rule As IGedcomRule)
 
             _rules.Add(rule)
 
         End Sub
 
-        Public Function Execute(
-    document As GedcomDocument
-) As RuleResult
+        Public Function Execute(document As GedcomDocument) As RuleResult
 
             Dim context As New RuleContext(document)
 
@@ -28,14 +22,11 @@ Namespace Services
 
             For Each rule In _rules
 
-                Dim ruleResult =
-            rule.Apply(context)
+                Dim ruleResult = rule.Apply(context)
 
-                result.Changes +=
-            ruleResult.Changes
+                result.Changes += ruleResult.Changes
 
-                result.Messages.AddRange(
-            ruleResult.Messages)
+                result.Messages.AddRange(ruleResult.Messages)
 
             Next
 

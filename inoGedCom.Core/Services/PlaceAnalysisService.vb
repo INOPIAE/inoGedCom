@@ -88,12 +88,6 @@ Public Class PlaceAnalysisService
 
         Next
 
-        'Return result.Values.
-        '    OrderByDescending(Function(x) x.Anzahl).
-        '    ThenBy(Function(x) x.Ortsdefinition).
-        '    ThenBy(Function(x) x.Variante).
-        '    ToList()
-
         Return result.Values.ToList()
     End Function
 

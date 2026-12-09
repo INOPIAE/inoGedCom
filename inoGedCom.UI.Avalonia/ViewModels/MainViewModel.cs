@@ -46,9 +46,9 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<RuleItemViewModel> Rules { get; } =
         new();
 
-    public ObservableCollection<PlaceVariantViewModel>
-    PlaceVariants
-    { get; } = new();
+    public ObservableCollection<PlaceVariantViewModel> PlaceVariants { get; } =
+        new();
+
     public MainWindowViewModel(
         IFileDialogService fileDialogService)
     {
@@ -79,6 +79,15 @@ public partial class MainWindowViewModel : ViewModelBase
                 Description = "gesch. → TYPE DIVORCED",
                 IsEnabled = true,
                 RuleType = typeof(DivorcedNameRule)
+            });
+
+        Rules.Add(
+            new RuleItemViewModel
+            {
+                Name = "_LOC für Wohnorte ergänzen",
+                Description = "RESI/PLAC → vorhandene _LOC-Referenz ergänzen",
+                IsEnabled = true,
+                RuleType = typeof(ResidenceLocAssignmentRule)
             });
     }
 
@@ -127,7 +136,7 @@ public partial class MainWindowViewModel : ViewModelBase
             AppendLog(
                 $"Datei geladen: {file}");
 
-            AnalyzePlaces();
+            AnalyzePlacesInternal(false);
         }
         catch (Exception ex)
         {
@@ -149,7 +158,11 @@ public partial class MainWindowViewModel : ViewModelBase
 
         try
         {
-            var engine = new RuleEngine();
+            int totalChanges = 0;
+
+            AppendLog("");
+            AppendLog("=== Transformation gestartet ===");
+            AppendLog("");
 
             foreach (var ruleVm in Rules)
             {
@@ -161,32 +174,62 @@ public partial class MainWindowViewModel : ViewModelBase
                         ruleVm.RuleType!)
                     as IGedcomRule;
 
-                if (rule is not null)
+                if (rule is null)
+                    continue;
+
+                AppendLog(
+                    $"Regel: {ruleVm.Name}");
+
+                var result =
+                    rule.Apply(
+                        new RuleContext(_document));
+
+                totalChanges += result.Changes;
+
+                if (result.Messages.Count == 0)
                 {
-                    engine.AddRule(rule);
+                    AppendLog(
+                        $"  {result.Changes} Änderungen");
                 }
+                else
+                {
+                    foreach (var message in result.Messages)
+                    {
+                        AppendLog(
+                            $"  {message.RecordId}: {message.Message}");
+                    }
+
+                    AppendLog(
+                        $"  {result.Changes} Änderungen");
+                }
+
+                AppendLog("");
             }
 
-            var result =
-                engine.Execute(_document);
+            StatusMessage =
+                $"{totalChanges} Änderungen durchgeführt";
 
-            AppendLog($"{result.Changes} Änderungen durchgeführt");
+            AppendLog(
+                $"Gesamt: {totalChanges} Änderungen");
 
-            foreach (var message in result.Messages)
-            {
-                AppendLog($"{message.RecordId}: {message.Message}");
-            }
+            AppendLog("");
+            AppendLog(
+                "=== Transformation beendet ===");
 
-            StatusMessage = $"{result.Changes} Änderungen durchgeführt";
+            AnalyzePlacesInternal(false);
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Fehler: {ex.Message}";
+            StatusMessage =
+                $"Fehler: {ex.Message}";
+
+            AppendLog(
+                $"FEHLER: {ex.Message}");
         }
     }
 
     private void AppendLog(
-    string text)
+        string text)
     {
         LogText += text + Environment.NewLine;
     }
@@ -223,12 +266,71 @@ public partial class MainWindowViewModel : ViewModelBase
             $"Datei gespeichert: {file}");
     }
 
+    private void AnalyzePlacesInternal(
+        bool updateStatusMessage)
+    {
+        if (_document is null)
+            return;
+
+        PlaceVariants.Clear();
+
+        var service =
+            new PlaceAnalysisService();
+
+        var places =
+            service.Analyze(_document)
+                   .OrderBy(x => x.Variante)
+                   .ThenByDescending(x => x.Anzahl);
+
+        foreach (var place in places)
+        {
+            PlaceVariants.Add(
+                new PlaceVariantViewModel
+                {
+                    IsSelected =
+                        place.IstResiMitKomma,
+
+                    Variante =
+                        place.Variante,
+
+                    LocId =
+                        place.LocId,
+
+                    Ortsdefinition =
+                        place.Ortsdefinition,
+
+                    Anzahl =
+                        place.Anzahl,
+
+                    IstResiMitKomma =
+                        place.IstResiMitKomma,
+
+                    NurDefinition =
+                        place.NurDefinition
+                });
+        }
+
+        if (updateStatusMessage)
+        {
+            StatusMessage =
+                $"{PlaceVariants.Count} Ortsvarianten analysiert";
+        }
+    }
+
+    [RelayCommand]
+    private void AnalyzePlaces()
+    {
+        AnalyzePlacesInternal(true);
+    }
+
     [RelayCommand]
     private void Analyze()
     {
         if (_document is null)
         {
-            StatusMessage = "Keine Datei geladen";
+            StatusMessage =
+                "Keine Datei geladen";
+
             return;
         }
 
@@ -256,49 +358,6 @@ public partial class MainWindowViewModel : ViewModelBase
 
         StatusMessage =
             "Analyse abgeschlossen";
-    }
-
-    [RelayCommand]
-    private void AnalyzePlaces()
-    {
-        if (_document is null)
-        {
-            StatusMessage =
-                "Keine Datei geladen";
-
-            return;
-        }
-
-        PlaceVariants.Clear();
-
-        var service =
-            new PlaceAnalysisService();
-
-        var places =
-            service.Analyze(_document)
-                   .OrderBy(x => x.Variante)
-                   .ThenByDescending(x => x.Anzahl)
-                   .ThenBy(x => x.Ortsdefinition);
-
-        foreach (var place in places)
-        {
-            PlaceVariants.Add(
-                new PlaceVariantViewModel
-                {
-                    Variante = place.Variante,
-                    LocId = place.LocId,
-                    Ortsdefinition =
-                        place.Ortsdefinition,
-                    Anzahl = place.Anzahl,
-                    IstResiMitKomma =
-                        place.IstResiMitKomma,
-                    NurDefinition =
-                        place.NurDefinition
-                });
-        }
-
-        StatusMessage =
-            $"{PlaceVariants.Count} Ortsvarianten analysiert";
     }
 
     [RelayCommand]

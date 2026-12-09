@@ -63,6 +63,22 @@
 
         End Function
 
+        Public Function GetRootRecord() As GedcomRecord
+
+            Dim current As GedcomNode = Me
+
+            While current.Parent IsNot Nothing
+
+                current = current.Parent
+
+            End While
+
+            Return TryCast(
+                current,
+                GedcomRecord)
+
+        End Function
+
     End Class
 
 End Namespace
