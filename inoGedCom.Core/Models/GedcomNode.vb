@@ -14,40 +14,48 @@
 
         Public Sub AddChild(child As GedcomNode)
 
+            If child Is Nothing Then
+                Return
+            End If
+
             child.Parent = Me
 
             Children.Add(child)
 
         End Sub
+        Public Function FindChildren(tag As String) As List(Of GedcomNode)
 
-        Public Function FindChildren(
-            tag As String
-        ) As List(Of GedcomNode)
+            If String.IsNullOrWhiteSpace(tag) Then
+                Return New List(Of GedcomNode)
+            End If
 
-            Return Children.
-                Where(Function(c)
-                          Return String.Equals(
-                              c.Tag,
-                              tag,
-                              StringComparison.OrdinalIgnoreCase)
-                      End Function).
+            Return Children.Where(Function(c)
+                                      Return String.Equals(
+                      c.Tag,
+                      tag,
+                      StringComparison.OrdinalIgnoreCase)
+                                  End Function).
                 ToList()
 
         End Function
 
-        Public Function FindFirstChild(
-            tag As String
-        ) As GedcomNode
+        Public Function FindFirstChild(tag As String) As GedcomNode
+
+            If String.IsNullOrWhiteSpace(tag) Then
+                Return Nothing
+            End If
 
             Return Children.
                 FirstOrDefault(Function(c)
                                    Return String.Equals(
-                                       c.Tag,
-                                       tag,
-                                       StringComparison.OrdinalIgnoreCase)
+                               c.Tag,
+                               tag,
+                               StringComparison.OrdinalIgnoreCase)
                                End Function)
 
         End Function
+
+
 
         Public Overrides Function ToString() As String
 

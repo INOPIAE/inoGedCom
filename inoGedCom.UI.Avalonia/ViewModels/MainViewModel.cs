@@ -6,10 +6,12 @@ using inoGedCom.Core.Models;
 using inoGedCom.Core.Parser;
 using inoGedCom.Core.Rules;
 using inoGedCom.Core.Services;
+using inoGedCom.Core.Statistics;
 using inoGedCom.Core.Writer;
 using inoGedCom.UI.Avalonia.Services;
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace inoGedCom.UI.Avalonia.ViewModels;
@@ -44,6 +46,9 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<RuleItemViewModel> Rules { get; } =
         new();
 
+    public ObservableCollection<PlaceVariantViewModel>
+    PlaceVariants
+    { get; } = new();
     public MainWindowViewModel(
         IFileDialogService fileDialogService)
     {
@@ -121,6 +126,8 @@ public partial class MainWindowViewModel : ViewModelBase
 
             AppendLog(
                 $"Datei geladen: {file}");
+
+            AnalyzePlaces();
         }
         catch (Exception ex)
         {
@@ -250,4 +257,89 @@ public partial class MainWindowViewModel : ViewModelBase
         StatusMessage =
             "Analyse abgeschlossen";
     }
+
+    [RelayCommand]
+    private void AnalyzePlaces()
+    {
+        if (_document is null)
+        {
+            StatusMessage =
+                "Keine Datei geladen";
+
+            return;
+        }
+
+        PlaceVariants.Clear();
+
+        var service =
+            new PlaceAnalysisService();
+
+        var places =
+            service.Analyze(_document)
+                   .OrderBy(x => x.Variante)
+                   .ThenByDescending(x => x.Anzahl)
+                   .ThenBy(x => x.Ortsdefinition);
+
+        foreach (var place in places)
+        {
+            PlaceVariants.Add(
+                new PlaceVariantViewModel
+                {
+                    Variante = place.Variante,
+                    LocId = place.LocId,
+                    Ortsdefinition =
+                        place.Ortsdefinition,
+                    Anzahl = place.Anzahl,
+                    IstResiMitKomma =
+                        place.IstResiMitKomma,
+                    NurDefinition =
+                        place.NurDefinition
+                });
+        }
+
+        StatusMessage =
+            $"{PlaceVariants.Count} Ortsvarianten analysiert";
+    }
+
+    [RelayCommand]
+    private async Task ExportPlaces()
+    {
+        if (PlaceVariants.Count == 0)
+        {
+            StatusMessage =
+                "Keine Ortsanalyse vorhanden";
+
+            return;
+        }
+
+        var file =
+            await _fileDialogService
+                .SaveCsvFileAsync();
+
+        if (string.IsNullOrWhiteSpace(file))
+            return;
+
+        var service =
+            new PlaceAnalysisService();
+
+        service.ExportCsv(
+            PlaceVariants
+                .Select(x => new PlaceVariantInfo
+                {
+                    Variante = x.Variante,
+                    LocId = x.LocId,
+                    Ortsdefinition = x.Ortsdefinition,
+                    Anzahl = x.Anzahl,
+                    IstResiMitKomma = x.IstResiMitKomma,
+                    NurDefinition = x.NurDefinition
+                }),
+            file);
+
+        StatusMessage =
+            "Ortsanalyse exportiert";
+
+        AppendLog(
+            $"Ortsanalyse exportiert: {file}");
+    }
+
 }

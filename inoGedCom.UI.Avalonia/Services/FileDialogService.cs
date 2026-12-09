@@ -47,4 +47,32 @@ public class FileDialogService : IFileDialogService
 
         return file?.Path.LocalPath;
     }
+
+    public async Task<string?> SaveCsvFileAsync()
+    {
+        var file =
+            await _window.StorageProvider
+                .SaveFilePickerAsync(
+                    new FilePickerSaveOptions
+                    {
+                        Title = "Ortsanalyse exportieren",
+
+                        SuggestedFileName =
+                            "Ortsanalyse.csv",
+
+                        FileTypeChoices =
+                        [
+                            new FilePickerFileType(
+                            "CSV-Datei")
+                        {
+                            Patterns =
+                            [
+                                "*.csv"
+                            ]
+                        }
+                        ]
+                    });
+
+        return file?.Path.LocalPath;
+    }
 }

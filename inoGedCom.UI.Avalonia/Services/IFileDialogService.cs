@@ -7,4 +7,6 @@ public interface IFileDialogService
     Task<string?> OpenGedcomFileAsync();
 
     Task<string?> SaveGedcomFileAsync();
+
+    Task<string?> SaveCsvFileAsync();
 }

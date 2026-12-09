@@ -42,3 +42,4 @@ project.assets.json
 # Lokale Umgebung & Secrets
 .env
 *.local
+/.marcus

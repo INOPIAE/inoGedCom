@@ -112,4 +112,67 @@ Public Class GedcomWalkerTests
             [Is].EqualTo(2))
 
     End Sub
+
+    <Test>
+    Public Sub FindFirstChild_Should_Be_Case_Insensitive()
+
+        Dim node As New GedcomNode()
+
+        node.AddChild(
+            New GedcomNode With {
+                .Tag = "NAME"
+            })
+
+        Dim result =
+            node.FindFirstChild("name")
+
+        Assert.That(
+            result,
+            [Is].Not.Null)
+
+    End Sub
+
+    <Test>
+    Public Sub FindFirstChild_Should_Return_First_Match()
+
+        Dim node As New GedcomNode()
+
+        Dim first As New GedcomNode With {
+            .Tag = "NOTE"
+        }
+
+        Dim second As New GedcomNode With {
+            .Tag = "NOTE"
+        }
+
+        node.AddChild(first)
+        node.AddChild(second)
+
+        Dim result =
+            node.FindFirstChild("NOTE")
+
+        Assert.That(
+            result,
+            [Is].SameAs(first))
+
+    End Sub
+
+    <Test>
+    Public Sub AddChild_Should_Set_Parent()
+
+        Dim parent As New GedcomNode With {
+            .Tag = "RESI"
+        }
+
+        Dim child As New GedcomNode With {
+            .Tag = "PLAC"
+        }
+
+        parent.AddChild(child)
+
+        Assert.That(
+            child.Parent,
+            [Is].SameAs(parent))
+
+    End Sub
 End Class

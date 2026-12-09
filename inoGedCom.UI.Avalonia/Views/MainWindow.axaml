@@ -2,22 +2,27 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:inoGedCom.UI.Avalonia.ViewModels"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
     x:Class="inoGedCom.UI.Avalonia.Views.MainWindow"
     x:DataType="vm:MainWindowViewModel"
-    Width="1000"
-    Height="700"
+    Width="1200"
+    Height="1000"
     Title="inoGedCom">
 
     <Grid Margin="20"
-        RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto">
+          RowDefinitions="Auto,Auto,Auto,Auto,2*,*,Auto,Auto">
 
         <!-- Kopf -->
+
         <TextBlock Grid.Row="0"
                    Text="inoGedCom"
                    FontSize="24"
                    FontWeight="Bold" />
 
         <!-- Datei -->
+
         <Border Grid.Row="1"
                 Margin="0,15,0,0"
                 Padding="10">
@@ -27,7 +32,7 @@
                 <Button Grid.Column="0"
                         Content="GEDCOM-Datei öffnen"
                         Command="{Binding OpenFileCommand}"
-				        HorizontalContentAlignment="Center"
+                        HorizontalContentAlignment="Center"
                         VerticalContentAlignment="Center" />
 
                 <TextBlock Grid.Column="1"
@@ -40,6 +45,7 @@
         </Border>
 
         <!-- Statistik -->
+
         <GroupBox Grid.Row="2"
                   Margin="0,15,0,0"
                   Header="Statistik">
@@ -85,6 +91,7 @@
         </GroupBox>
 
         <!-- Regeln -->
+
         <GroupBox Grid.Row="3"
                   Margin="0,15,0,0"
                   Header="Regeln">
@@ -102,8 +109,8 @@
                                 <TextBlock Text="{Binding Name}" />
 
                                 <TextBlock Text="{Binding Description}"
-                                           Opacity="0.7"
-                                           FontSize="11" />
+                                           FontSize="11"
+                                           Opacity="0.7" />
 
                             </StackPanel>
 
@@ -116,8 +123,58 @@
             </ItemsControl>
 
         </GroupBox>
-		
+
+        <!-- Ortsanalyse -->
+
         <GroupBox Grid.Row="4"
+                  Margin="0,15,0,0"
+                  Header="Ortsanalyse">
+
+            <DataGrid ItemsSource="{Binding PlaceVariants}"
+                      AutoGenerateColumns="False"
+                      Margin="5">
+
+                <DataGrid.Columns>
+
+                    <DataGridTextColumn
+                        Header="Variante"
+                        Binding="{Binding Variante}"
+                        Width="3*" />
+
+                    <DataGridTextColumn
+                        Header="_LOC"
+                        Binding="{Binding LocId}"
+                        Width="*" />
+
+                    <DataGridTextColumn
+                        Header="Ortsdefinition"
+                        Binding="{Binding Ortsdefinition}"
+                        Width="2*" />
+
+                    <DataGridTextColumn
+                        Header="Anzahl"
+                        Binding="{Binding Anzahl}"
+                        Width="Auto" />
+
+                    <DataGridCheckBoxColumn
+                        Header="RESI"
+                        Binding="{Binding IstResiMitKomma}"
+                        Width="Auto" />
+
+                    <DataGridCheckBoxColumn
+                        Header="Definition"
+                        Binding="{Binding NurDefinition}"
+                        Width="Auto" />
+
+                </DataGrid.Columns>
+
+            </DataGrid>
+
+        </GroupBox>
+
+        <!-- Status / Protokoll -->
+
+        <GroupBox Grid.Row="5"
                   Margin="0,15,0,0"
                   Header="Status / Protokoll">
 
@@ -131,14 +188,17 @@
             </ScrollViewer>
 
         </GroupBox>
-		
-		<TextBlock Grid.Row="5"
-           Margin="0,10,0,0"
-           Text="{Binding StatusMessage}"
-           FontWeight="SemiBold" />
-		
+
+        <!-- Statuszeile -->
+
+        <TextBlock Grid.Row="6"
+                   Margin="0,10,0,0"
+                   Text="{Binding StatusMessage}"
+                   FontWeight="SemiBold" />
+
         <!-- Buttons -->
-        <StackPanel Grid.Row="6"
+
+        <StackPanel Grid.Row="7"
                     Margin="0,15,0,0"
                     Orientation="Horizontal"
                     Spacing="10">
@@ -147,13 +207,25 @@
                     Width="130"
                     HorizontalContentAlignment="Center"
                     VerticalContentAlignment="Center"
-			        Command="{Binding AnalyzeCommand}" />
+                    Command="{Binding AnalyzeCommand}" />
 
+            <Button Content="Ortsanalyse"
+                    Width="130"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Command="{Binding AnalyzePlacesCommand}" />
+			
+            <Button Content="Ortsanalyse exportieren"
+                    Width="180"
+					HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Command="{Binding ExportPlacesCommand}" />
+			
             <Button Content="Transformieren"
                     Width="130"
                     HorizontalContentAlignment="Center"
                     VerticalContentAlignment="Center"
-                    Command="{Binding TransformCommand}"  />
+                    Command="{Binding TransformCommand}" />
 
             <Button Content="Speichern"
                     Width="130"

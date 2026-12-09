@@ -90,6 +90,25 @@ Namespace Services
 
         End Function
 
+        Public Function FindRecordByXRefId(
+    document As GedcomDocument,
+    xrefId As String
+) As GedcomRecord
+
+            Return document.
+                Records.
+                FirstOrDefault(
+                    Function(r)
+
+                        Return String.Equals(
+                            r.XRefId,
+                            xrefId,
+                            StringComparison.OrdinalIgnoreCase)
+
+                    End Function)
+
+        End Function
+
     End Class
 
 End Namespace
