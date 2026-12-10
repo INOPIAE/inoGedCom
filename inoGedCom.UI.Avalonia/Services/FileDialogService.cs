@@ -75,4 +75,91 @@ public class FileDialogService : IFileDialogService
 
         return file?.Path.LocalPath;
     }
+
+    public async Task<string?> SavePlaceMappingsFileAsync()
+    {
+        var file =
+            await _window.StorageProvider
+                .SaveFilePickerAsync(
+                    new FilePickerSaveOptions
+                    {
+                        Title =
+                            "Ortszuordnungen speichern",
+
+                        SuggestedFileName =
+                            "PlaceMappings.xml",
+
+                        FileTypeChoices =
+                        [
+                            new FilePickerFileType(
+                            "XML-Datei")
+                        {
+                            Patterns =
+                            [
+                                "*.xml"
+                            ]
+                        }
+                        ]
+                    });
+
+        return file?.Path.LocalPath;
+    }
+    public async Task<string?> OpenPlaceMappingsFileAsync()
+    {
+        var files =
+            await _window.StorageProvider
+                .OpenFilePickerAsync(
+                    new FilePickerOpenOptions
+                    {
+                        Title =
+                            "Ortszuordnungen öffnen",
+
+                        AllowMultiple = false,
+
+                        FileTypeFilter =
+                        [
+                            new FilePickerFileType(
+                            "XML-Datei")
+                        {
+                            Patterns =
+                            [
+                                "*.xml"
+                            ]
+                        }
+                        ]
+                    });
+
+        return files.Count > 0
+            ? files[0].Path.LocalPath
+            : null;
+    }
+
+    public async Task<string?> SaveLogFileAsync()
+    {
+        var file =
+            await _window.StorageProvider
+                .SaveFilePickerAsync(
+                    new FilePickerSaveOptions
+                    {
+                        Title = "Protokoll speichern",
+
+                        SuggestedFileName =
+                            "inoGedCom-Log.txt",
+
+                        FileTypeChoices =
+                        [
+                            new FilePickerFileType(
+                            "Textdatei")
+                        {
+                            Patterns =
+                            [
+                                "*.txt"
+                            ]
+                        }
+                        ]
+                    });
+
+        return file?.Path.LocalPath;
+    }
+
 }

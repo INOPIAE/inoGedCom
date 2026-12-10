@@ -7,6 +7,8 @@ Namespace Rules
 
         Public Property Document As GedcomDocument
 
+        Public Property PlaceMappings As List(Of PlaceMapping)
+
         Public Property Walker As GedcomWalker
 
         Public Sub New(

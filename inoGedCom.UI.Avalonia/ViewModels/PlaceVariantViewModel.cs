@@ -11,6 +11,26 @@ public partial class PlaceVariantViewModel
     [ObservableProperty]
     private string variante = "";
 
+    /// <summary>
+    /// Manuell korrigierter Wert.
+    ///
+    /// Beispiele:
+    /// 0sterode            -> Osterode
+    /// Lerbach HS.Nr 14   -> Lerbach, Hs.Nr. 14
+    /// Dorste,,,          -> Dorste
+    /// </summary>
+    [ObservableProperty]
+    private string korrekturwert = "";
+
+    /// <summary>
+    /// Zielwert der späteren Ortsersetzung.
+    ///
+    /// Beispiel:
+    /// Förste, Dorste -> Dorste
+    /// </summary>
+    [ObservableProperty]
+    private string ersetzungswert = "";
+
     [ObservableProperty]
     private string locId = "";
 

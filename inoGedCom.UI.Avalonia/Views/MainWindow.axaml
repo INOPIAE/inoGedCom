@@ -142,42 +142,58 @@
 						<DataGridCheckBoxColumn
 							Header="Auswahl"
 							Binding="{Binding IsSelected}"
-							Width="Auto" />
+							Width="80" />
 
 						<DataGridTextColumn
 							Header="Variante"
 							Binding="{Binding Variante}"
+							IsReadOnly="True"
+							Width="3*" />
+
+						<DataGridTextColumn
+							Header="Korrektur"
+							Binding="{Binding Korrekturwert}"
+							Width="3*" />
+
+						<DataGridTextColumn
+							Header="Ersetzung"
+							Binding="{Binding Ersetzungswert}"
 							Width="3*" />
 
 						<DataGridTextColumn
 							Header="_LOC"
 							Binding="{Binding LocId}"
+							IsReadOnly="True"
 							Width="*" />
 
 						<DataGridTextColumn
 							Header="Ortsdefinition"
 							Binding="{Binding Ortsdefinition}"
+							IsReadOnly="True"
 							Width="2*" />
 
 						<DataGridTextColumn
 							Header="Anzahl"
 							Binding="{Binding Anzahl}"
-							Width="Auto" />
+							IsReadOnly="True"
+							Width="100" />
 
 						<DataGridCheckBoxColumn
 							Header="RESI"
 							Binding="{Binding IstResiMitKomma}"
-							Width="Auto" />
+							IsReadOnly="True"
+							Width="80" />
 
 						<DataGridCheckBoxColumn
 							Header="Definition"
 							Binding="{Binding NurDefinition}"
-							Width="Auto" />
+							IsReadOnly="True"
+							Width="100" />
 
 					</DataGrid.Columns>
 
 				</DataGrid>
-
+				
 				<StackPanel Grid.Row="1"
 							Margin="5"
 							Orientation="Horizontal"
@@ -190,6 +206,14 @@
 					<Button Content="Alle abwählen"
 							Command="{Binding DeselectAllPlacesCommand}"
 							Width="140" />
+
+					<Button Content="Zuordnungen laden"
+                            Width="180"
+                            Command="{Binding LoadPlaceMappingsCommand}" />
+
+					<Button Content="Zuordnungen speichern"
+							Width="180"
+							Command="{Binding SavePlaceMappingsCommand}" />
 
 				</StackPanel>
 
@@ -251,6 +275,12 @@
                     HorizontalContentAlignment="Center"
                     VerticalContentAlignment="Center"
                     Command="{Binding TransformCommand}" />
+
+			<Button Content="Protokoll speichern"
+                    Width="180"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Command="{Binding SaveLogCommand}" />
 
             <Button Content="Speichern"
                     Width="130"

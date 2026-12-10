@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using inoGedCom.Core;
+using inoGedCom.Core.Helpers;
 using inoGedCom.Core.Interfaces;
 using inoGedCom.Core.Models;
 using inoGedCom.Core.Parser;
@@ -11,6 +12,7 @@ using inoGedCom.Core.Writer;
 using inoGedCom.UI.Avalonia.Services;
 using System;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -79,6 +81,15 @@ public partial class MainWindowViewModel : ViewModelBase
                 Description = "gesch. → TYPE DIVORCED",
                 IsEnabled = true,
                 RuleType = typeof(DivorcedNameRule)
+            });
+
+        Rules.Add(
+            new RuleItemViewModel
+            {
+                Name = "Ortskorrekturen anwenden",
+                Description = "Variante → Korrekturwert",
+                IsEnabled = true,
+                RuleType = typeof(PlaceCorrectionRule)
             });
 
         Rules.Add(
@@ -175,6 +186,22 @@ public partial class MainWindowViewModel : ViewModelBase
             AppendLog("=== Transformation gestartet ===");
             AppendLog("");
 
+            var context =    new RuleContext(_document);
+
+            context.PlaceMappings =
+               PlaceVariants
+                   .Where(x =>
+                       PlaceMappingHelper.IsCorrectionRequired(
+                           x.Variante,
+                           x.Korrekturwert))
+                   .Select(x => new PlaceMapping
+                   {
+                       Variante = x.Variante,
+                       Korrekturwert = x.Korrekturwert,
+                       Ersetzungswert = x.Ersetzungswert
+                   })
+                   .ToList();
+
             foreach (var ruleVm in Rules)
             {
                 if (!ruleVm.IsEnabled)
@@ -192,8 +219,7 @@ public partial class MainWindowViewModel : ViewModelBase
                     $"Regel: {ruleVm.Name}");
 
                 var result =
-                    rule.Apply(
-                        new RuleContext(_document));
+                    rule.Apply(context);
 
                 totalChanges += result.Changes;
 
@@ -298,33 +324,36 @@ public partial class MainWindowViewModel : ViewModelBase
             PlaceVariants.Add(
                 new PlaceVariantViewModel
                 {
-                    IsSelected =
-                        place.IstResiMitKomma,
+                    IsSelected = place.IstResiMitKomma,
 
-                    Variante =
-                        place.Variante,
+                    Variante = place.Variante,
 
-                    LocId =
-                        place.LocId,
+                    //Korrekturwert = place.Variante,
 
-                    Ortsdefinition =
-                        place.Ortsdefinition,
+                    //Ersetzungswert =
+                    //    string.IsNullOrWhiteSpace(place.Ortsdefinition)
+                    //        ? place.Variante
+                    //        : place.Ortsdefinition,
 
-                    Anzahl =
-                        place.Anzahl,
+                    Korrekturwert = place.Variante,
 
-                    IstResiMitKomma =
-                        place.IstResiMitKomma,
+                    Ersetzungswert = string.Empty,
 
-                    NurDefinition =
-                        place.NurDefinition
+                    LocId = place.LocId,
+
+                    Ortsdefinition = place.Ortsdefinition,
+
+                    Anzahl = place.Anzahl,
+
+                    IstResiMitKomma = place.IstResiMitKomma,
+
+                    NurDefinition = place.NurDefinition
                 });
         }
 
         if (updateStatusMessage)
         {
-            StatusMessage =
-                $"{PlaceVariants.Count} Ortsvarianten analysiert";
+            StatusMessage = $"{PlaceVariants.Count} Ortsvarianten analysiert";
         }
     }
 
@@ -428,5 +457,104 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             place.IsSelected = false;
         }
+    }
+
+    [RelayCommand]
+    private async Task SavePlaceMappings()
+    {
+        var file =
+            await _fileDialogService
+                .SavePlaceMappingsFileAsync();
+
+        if (string.IsNullOrWhiteSpace(file))
+            return;
+
+        var mappings =
+            PlaceVariants
+                .Select(x => new PlaceMapping
+                {
+                    Variante = x.Variante,
+                    Korrekturwert = x.Korrekturwert,
+                    Ersetzungswert = x.Ersetzungswert
+                });
+
+        var service =
+            new PlaceMappingService();
+
+        service.MergeSaveMappings(
+            mappings,
+            file);
+
+        StatusMessage =
+            "Ortszuordnungen gespeichert";
+    }
+
+    [RelayCommand]
+    private async Task LoadPlaceMappings()
+    {
+        var file =
+            await _fileDialogService
+                .OpenPlaceMappingsFileAsync();
+
+        if (string.IsNullOrWhiteSpace(file))
+            return;
+
+        var service =
+            new PlaceMappingService();
+
+        var mappings =
+            service.LoadMappings(file);
+
+        foreach (var mapping in mappings)
+        {
+            var variant =
+                PlaceVariants
+                    .FirstOrDefault(
+                        x => string.Equals(
+                            x.Variante,
+                            mapping.Variante,
+                            StringComparison.OrdinalIgnoreCase));
+
+            if (variant is null)
+                continue;
+
+            variant.Korrekturwert =
+                mapping.Korrekturwert;
+
+            variant.Ersetzungswert =
+                mapping.Ersetzungswert;
+        }
+
+        StatusMessage =
+            $"{mappings.Count} Ortszuordnungen geladen";
+    }
+
+    [RelayCommand]
+    private async Task SaveLog()
+    {
+        if (string.IsNullOrWhiteSpace(LogText))
+        {
+            StatusMessage =
+                "Kein Protokoll vorhanden";
+
+            return;
+        }
+
+        var file =
+            await _fileDialogService
+                .SaveLogFileAsync();
+
+        if (string.IsNullOrWhiteSpace(file))
+            return;
+
+        File.WriteAllText(
+            file,
+            LogText);
+
+        StatusMessage =
+            "Protokoll gespeichert";
+
+        AppendLog(
+            $"Protokoll gespeichert: {file}");
     }
 }

@@ -9,4 +9,10 @@ public interface IFileDialogService
     Task<string?> SaveGedcomFileAsync();
 
     Task<string?> SaveCsvFileAsync();
+
+    Task<string?> SavePlaceMappingsFileAsync();
+
+    Task<string?> OpenPlaceMappingsFileAsync();
+
+    Task<string?> SaveLogFileAsync();
 }
