@@ -8,6 +8,8 @@
 
         Public Property Ersetzungswert As String = ""
 
+        Public Property SplitResidence As Boolean
+
     End Class
 
 End Namespace

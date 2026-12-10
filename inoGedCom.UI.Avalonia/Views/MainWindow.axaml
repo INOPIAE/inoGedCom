@@ -190,6 +190,11 @@
 							IsReadOnly="True"
 							Width="100" />
 
+						<DataGridCheckBoxColumn
+                            Header="Split"
+                            Binding="{Binding SplitResidence}"
+                            Width="80" />
+
 					</DataGrid.Columns>
 
 				</DataGrid>

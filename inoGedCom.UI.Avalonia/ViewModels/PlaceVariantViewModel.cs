@@ -45,4 +45,7 @@ public partial class PlaceVariantViewModel
 
     [ObservableProperty]
     private bool nurDefinition;
+
+    [ObservableProperty]
+    private bool splitResidence;
 }

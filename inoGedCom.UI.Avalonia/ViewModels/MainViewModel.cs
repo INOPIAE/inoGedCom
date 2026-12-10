@@ -1,3 +1,4 @@
+using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using inoGedCom.Core;
@@ -15,6 +16,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace inoGedCom.UI.Avalonia.ViewModels;
 
@@ -70,7 +72,7 @@ public partial class MainWindowViewModel : ViewModelBase
             {
                 Name = "Name verwitwet",
                 Description = "verw. → TYPE WIDOWED",
-                IsEnabled = true,
+                IsEnabled = false,
                 RuleType = typeof(WidowedNameRule)
             });
 
@@ -79,7 +81,7 @@ public partial class MainWindowViewModel : ViewModelBase
             {
                 Name = "Name nach Scheidung",
                 Description = "gesch. → TYPE DIVORCED",
-                IsEnabled = true,
+                IsEnabled = false,
                 RuleType = typeof(DivorcedNameRule)
             });
 
@@ -91,6 +93,15 @@ public partial class MainWindowViewModel : ViewModelBase
                 IsEnabled = true,
                 RuleType = typeof(PlaceCorrectionRule)
             });
+
+        Rules.Add(
+           new RuleItemViewModel
+           {
+               Name = "Wohnorte aufteilen",
+               Description = "RESI/PLAC mit Komma in mehrere RESI-Einträge aufteilen",
+               IsEnabled = true,
+               RuleType = typeof(SplitResidencePlacesRule)
+           });
 
         Rules.Add(
             new RuleItemViewModel
@@ -195,21 +206,23 @@ public partial class MainWindowViewModel : ViewModelBase
             AppendLog("=== Transformation gestartet ===");
             AppendLog("");
 
-            var context =    new RuleContext(_document);
+            var context =  new RuleContext(_document);
 
             context.PlaceMappings =
-               PlaceVariants
-                   .Where(x =>
-                       PlaceMappingHelper.IsCorrectionRequired(
-                           x.Variante,
-                           x.Korrekturwert))
-                   .Select(x => new PlaceMapping
-                   {
-                       Variante = x.Variante,
-                       Korrekturwert = x.Korrekturwert,
-                       Ersetzungswert = x.Ersetzungswert
-                   })
-                   .ToList();
+                PlaceVariants
+                    .Where(x =>
+                        PlaceMappingHelper.IsCorrectionRequired(
+                            x.Variante,
+                            x.Korrekturwert)
+                        || x.SplitResidence)
+                    .Select(x => new PlaceMapping
+                    {
+                        Variante = x.Variante,
+                        Korrekturwert = x.Korrekturwert,
+                        Ersetzungswert = x.Ersetzungswert,
+                        SplitResidence = x.SplitResidence
+                    })
+                    .ToList();
 
             foreach (var ruleVm in Rules)
             {
@@ -337,13 +350,6 @@ public partial class MainWindowViewModel : ViewModelBase
 
                     Variante = place.Variante,
 
-                    //Korrekturwert = place.Variante,
-
-                    //Ersetzungswert =
-                    //    string.IsNullOrWhiteSpace(place.Ortsdefinition)
-                    //        ? place.Variante
-                    //        : place.Ortsdefinition,
-
                     Korrekturwert = place.Variante,
 
                     Ersetzungswert = string.Empty,
@@ -356,7 +362,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
                     IstResiMitKomma = place.IstResiMitKomma,
 
-                    NurDefinition = place.NurDefinition
+                    NurDefinition = place.NurDefinition,
+
+                    SplitResidence = false,
                 });
         }
 
@@ -484,7 +492,8 @@ public partial class MainWindowViewModel : ViewModelBase
                 {
                     Variante = x.Variante,
                     Korrekturwert = x.Korrekturwert,
-                    Ersetzungswert = x.Ersetzungswert
+                    Ersetzungswert = x.Ersetzungswert,
+                    SplitResidence = x.SplitResidence
                 });
 
         var service =
@@ -532,6 +541,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
             variant.Ersetzungswert =
                 mapping.Ersetzungswert;
+
+            variant.SplitResidence =
+                mapping.SplitResidence;
         }
 
         StatusMessage =
