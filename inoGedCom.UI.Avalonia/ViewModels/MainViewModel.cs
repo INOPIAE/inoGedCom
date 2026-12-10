@@ -129,6 +129,15 @@ public partial class MainWindowViewModel : ViewModelBase
 
             _document = parser.Load(file);
 
+            var whitespaceRule = new WhitespaceCleanupRule();
+
+            var context = new RuleContext(_document);
+
+            var cleanupResult = ((IGedcomRule)whitespaceRule).Apply(context);
+
+            AppendLog(
+                $"Leerzeichen bereinigt: {cleanupResult.Changes}");
+
             var statisticsService =
                 new GedcomStatisticsService();
 
