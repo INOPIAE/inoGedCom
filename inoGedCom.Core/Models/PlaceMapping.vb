@@ -10,6 +10,8 @@
 
         Public Property SplitResidence As Boolean
 
+        Public Property SplitOneTownMultipleAddresses As Boolean
+
     End Class
 
 End Namespace

@@ -106,6 +106,15 @@ public partial class MainWindowViewModel : ViewModelBase
         Rules.Add(
             new RuleItemViewModel
             {
+                Name = "Ein Ort / mehrere Adressen",
+                Description = "RESI/PLAC mit einem Ort und mehreren Adressen in mehrere RESI-Einträge aufteilen",
+                IsEnabled = true,
+                RuleType = typeof(SplitOneTownMultipleAddressesRule)
+            });
+
+        Rules.Add(
+            new RuleItemViewModel
+            {
                 Name = "Orte bereinigen",
                 Description = "PLAC ',,,' entfernen und _LOC ergänzen",
                 IsEnabled = true,
@@ -214,13 +223,15 @@ public partial class MainWindowViewModel : ViewModelBase
                         PlaceMappingHelper.IsCorrectionRequired(
                             x.Variante,
                             x.Korrekturwert)
-                        || x.SplitResidence)
+                                || x.SplitResidence
+                                || x.SplitOneTownMultipleAddresses)
                     .Select(x => new PlaceMapping
                     {
                         Variante = x.Variante,
                         Korrekturwert = x.Korrekturwert,
                         Ersetzungswert = x.Ersetzungswert,
-                        SplitResidence = x.SplitResidence
+                        SplitResidence = x.SplitResidence,
+                        SplitOneTownMultipleAddresses = x.SplitOneTownMultipleAddresses
                     })
                     .ToList();
 
@@ -365,6 +376,8 @@ public partial class MainWindowViewModel : ViewModelBase
                     NurDefinition = place.NurDefinition,
 
                     SplitResidence = false,
+
+                    SplitOneTownMultipleAddresses = false
                 });
         }
 
@@ -493,7 +506,8 @@ public partial class MainWindowViewModel : ViewModelBase
                     Variante = x.Variante,
                     Korrekturwert = x.Korrekturwert,
                     Ersetzungswert = x.Ersetzungswert,
-                    SplitResidence = x.SplitResidence
+                    SplitResidence = x.SplitResidence,
+                    SplitOneTownMultipleAddresses = x.SplitOneTownMultipleAddresses
                 });
 
         var service =
@@ -544,6 +558,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
             variant.SplitResidence =
                 mapping.SplitResidence;
+
+            variant.SplitOneTownMultipleAddresses =
+                mapping.SplitOneTownMultipleAddresses;
         }
 
         StatusMessage =

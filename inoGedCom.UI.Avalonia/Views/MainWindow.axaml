@@ -190,6 +190,11 @@
                             Binding="{Binding SplitResidence}"
                             Width="80" />
 
+						<DataGridCheckBoxColumn 
+							Header="1 Ort / n Adressen"
+                            Binding="{Binding SplitOneTownMultipleAddresses}"
+							Width="80" />
+
 					</DataGrid.Columns>
 
 				</DataGrid>

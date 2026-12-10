@@ -48,4 +48,7 @@ public partial class PlaceVariantViewModel
 
     [ObservableProperty]
     private bool splitResidence;
+
+    [ObservableProperty]
+    private bool splitOneTownMultipleAddresses;
 }
