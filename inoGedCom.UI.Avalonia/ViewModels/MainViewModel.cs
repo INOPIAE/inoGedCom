@@ -140,6 +140,15 @@ public partial class MainWindowViewModel : ViewModelBase
                 RuleType = typeof(RemoveAbbrNoteRule)
             });
 
+        Rules.Add(
+            new RuleItemViewModel
+            {
+                Name = "IDNO X entfernen",
+                Description = "Löscht IDNO-Einträge, deren Wert mit X beginnt",
+                IsEnabled = true,
+                RuleType = typeof(RemoveXIdnoRule)
+            });
+
     }
 
     [RelayCommand]
