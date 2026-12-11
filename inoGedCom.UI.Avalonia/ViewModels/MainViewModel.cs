@@ -136,7 +136,7 @@ public partial class MainWindowViewModel : ViewModelBase
             {
                 Name = "ABBR-Notizen entfernen",
                 Description = "NOTE ABBR und CONT ABBR löschen",
-                IsEnabled = true,
+                IsEnabled = false,
                 RuleType = typeof(RemoveAbbrNoteRule)
             });
 
@@ -145,7 +145,7 @@ public partial class MainWindowViewModel : ViewModelBase
             {
                 Name = "IDNO X entfernen",
                 Description = "Löscht IDNO-Einträge, deren Wert mit X beginnt",
-                IsEnabled = true,
+                IsEnabled = false,
                 RuleType = typeof(RemoveXIdnoRule)
             });
 
@@ -612,5 +612,23 @@ public partial class MainWindowViewModel : ViewModelBase
 
         AppendLog(
             $"Protokoll gespeichert: {file}");
+    }
+
+    [RelayCommand]
+    private void DeselectAllRules()
+    {
+        foreach (var rule in Rules)
+        {
+            rule.IsEnabled = false;
+        }
+    }
+
+    [RelayCommand]
+    private void SelectAllRules()
+    {
+        foreach (var rule in Rules)
+        {
+            rule.IsEnabled = true;
+        }
     }
 }
