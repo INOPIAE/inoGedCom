@@ -1,5 +1,4 @@
 ﻿Imports inoGedCom.Core.Models
-Imports inoGedCom.Models
 
 Namespace Interfaces
 
