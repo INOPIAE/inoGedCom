@@ -2,6 +2,7 @@
   <Folder Name="/Projektmappenelemente/">
     <File Path=".gitignore" />
     <File Path=".marcus/orte_ideen.md" />
+    <File Path="LICENSE" />
     <File Path="README.md" />
   </Folder>
   <Project Path="inoGedCom.Core/inoGedCom.Core.vbproj" />

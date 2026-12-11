@@ -11,6 +11,7 @@ using inoGedCom.Core.Services;
 using inoGedCom.Core.Statistics;
 using inoGedCom.Core.Writer;
 using inoGedCom.UI.Avalonia.Services;
+using inoGedCom.UI.Avalonia.Views;
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -18,7 +19,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 
+//using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+
 namespace inoGedCom.UI.Avalonia.ViewModels;
+
+
 
 public partial class MainWindowViewModel : ViewModelBase
 {
@@ -629,6 +636,21 @@ public partial class MainWindowViewModel : ViewModelBase
         foreach (var rule in Rules)
         {
             rule.IsEnabled = true;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ShowAbout()
+    {
+        var window = new AboutWindow();
+
+        window.DataContext =
+            new AboutWindowViewModel(window);
+
+        if (Application.Current?.ApplicationLifetime
+            is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            await window.ShowDialog(desktop.MainWindow);
         }
     }
 }

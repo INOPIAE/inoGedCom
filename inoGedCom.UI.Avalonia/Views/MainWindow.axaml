@@ -312,6 +312,9 @@
                     HorizontalContentAlignment="Center"
                     VerticalContentAlignment="Center"
                     Command="{Binding SaveCommand}" />
+			
+		    <Button Content="Info"
+                    Command="{Binding ShowAboutCommand}" />
 
         </StackPanel>
 

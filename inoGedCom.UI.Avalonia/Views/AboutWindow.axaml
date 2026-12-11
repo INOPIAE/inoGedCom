@@ -1,0 +1,110 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:inoGedCom.UI.Avalonia.ViewModels"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    x:Class="inoGedCom.UI.Avalonia.Views.AboutWindow"
+    x:DataType="vm:AboutWindowViewModel"
+    Width="550"
+    Height="550"
+    Title="Über inoGedCom"
+    CanResize="False">
+
+	<ScrollViewer>
+
+		<StackPanel Margin="20"
+                    Spacing="10">
+			
+			<Image Source="/Assets/inoGedCom_icon_256.png"
+						   Width="128"
+						   Height="128"
+						   HorizontalAlignment="Center" />
+
+			<TextBlock Text="inoGedCom"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center" />
+
+			<TextBlock Text="{Binding VersionText}"
+                       HorizontalAlignment="Center"
+                       FontWeight="SemiBold" />
+
+			<TextBlock Text="GEDCOM Analyse- und Transformationswerkzeug"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center" />
+
+			<Separator Margin="0,10" />
+
+			<Grid ColumnDefinitions="120,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+
+				<TextBlock Grid.Row="0"
+                           Grid.Column="0"
+                           Text="Copyright:"
+                           FontWeight="Bold" />
+
+				<TextBlock Grid.Row="0"
+                           Grid.Column="1"
+                           Text="{Binding CopyrightText}" />
+
+				<TextBlock Grid.Row="1"
+                           Grid.Column="0"
+                           Text="Lizenz:"
+                           FontWeight="Bold" />
+
+				<TextBlock Grid.Row="1"
+                           Grid.Column="1"
+                           Text="GNU Affero General Public License v3.0 (AGPL-3.0). Vollständiger Lizenztext in der Datei LICENSE."
+                           TextWrapping="Wrap" />
+
+				<TextBlock Grid.Row="2"
+                           Grid.Column="0"
+                           Text="Quellcode:"
+                           FontWeight="Bold" />
+
+				<SelectableTextBlock Grid.Row="2"
+                                     Grid.Column="1"
+                                     Text="https://github.com/INOPIAE/inoGedCom"
+                                     Foreground="DodgerBlue" />
+
+				<TextBlock Grid.Row="3"
+                           Grid.Column="0"
+                           Text="Framework:"
+                           FontWeight="Bold" />
+
+				<TextBlock Grid.Row="3"
+                           Grid.Column="1"
+                           Text=".NET 10" />
+
+				<TextBlock Grid.Row="4"
+                           Grid.Column="0"
+                           Text="UI:"
+                           FontWeight="Bold" />
+
+				<TextBlock Grid.Row="4"
+                           Grid.Column="1"
+                           Text="Avalonia" />
+
+			</Grid>
+
+			<Separator Margin="0,10" />
+
+			<TextBlock Text="inoGedCom ist freie Software. Sie dürfen das Programm gemäß den Bedingungen der GNU Affero General Public License Version 3 verbreiten und verändern."
+                       TextWrapping="Wrap" />
+
+			<Button Content="Schließen"
+                    Width="120"
+                    HorizontalAlignment="Center"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Command="{Binding CloseCommand}" />
+
+		</StackPanel>
+
+	</ScrollViewer>
+
+</Window>
+
+		
