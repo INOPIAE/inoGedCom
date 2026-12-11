@@ -131,6 +131,15 @@ public partial class MainWindowViewModel : ViewModelBase
             });
 
 
+        Rules.Add(
+            new RuleItemViewModel
+            {
+                Name = "ABBR-Notizen entfernen",
+                Description = "NOTE ABBR und CONT ABBR löschen",
+                IsEnabled = true,
+                RuleType = typeof(RemoveAbbrNoteRule)
+            });
+
     }
 
     [RelayCommand]
@@ -284,7 +293,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
             AppendLog("");
             AppendLog(
-                "=== Transformation beendet ===");
+                $"=== Transformation beendet ({DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ}) ===");
 
             AnalyzePlacesInternal(false);
         }
