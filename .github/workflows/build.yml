@@ -1,0 +1,89 @@
+name: inoGedCom Build
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  build:
+    name: Build and Test
+    runs-on: windows-2022
+
+    steps:
+
+      # Repository herunterladen
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # .NET 10 installieren
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # NuGet-Pakete wiederherstellen
+      - name: Restore dependencies
+        run: dotnet restore inoGedCom.slnx
+
+      # Gesamte Solution kompilieren
+      - name: Build solution
+        run: dotnet build inoGedCom.slnx --configuration Release --no-restore
+
+      # NUnit-Tests ausführen
+      - name: Run NUnit tests
+        run: >
+          dotnet test
+          TestInoGedCom/TestInoGedCom.vbproj
+          --configuration Release
+          --no-build
+          --logger "trx;LogFileName=test-results.trx"
+
+      # Testergebnisse hochladen
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inoGedCom-test-results
+          path: '**/TestResults/*.trx'
+          if-no-files-found: ignore
+
+      # Windows x64 veröffentlichen
+      - name: Publish Windows x64
+        run: >
+          dotnet publish
+          inoGedCom.UI.Avalonia/inoGedCom.UI.Avalonia.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          --output publish
+
+      # Prüfen, ob inoGedCom.exe erzeugt wurde
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          if (!(Test-Path "publish/inoGedCom.exe")) {
+              throw "inoGedCom.exe wurde nicht erzeugt."
+          }
+
+          Write-Host "inoGedCom.exe erfolgreich erstellt."
+
+      # Build-Artefakte hochladen
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: inoGedCom-win-x64
+          path: publish/
+          if-no-files-found: error
