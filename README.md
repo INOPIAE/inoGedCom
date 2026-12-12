@@ -9,3 +9,5 @@ inoGedCom wird unter der GNU Affero General Public License Version 3 (AGPL-3.0) 
 Eine Kopie der Lizenz befindet sich in der Datei LICENSE.
 
 Quellcode: https://github.com/INOPIAE/inoGedCom
+
+Zur Installation siehe https://github.com/INOPIAE/inoGedCom/documentation/installation.md.
