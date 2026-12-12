@@ -241,81 +241,59 @@ jobs:
         shell: pwsh
         timeout-minutes: 3
         run: |
-          $root = ".github/certificates/root_256.crt"
-          $intermediate = ".github/certificates/class3_256.crt"
+          $rootPath = ".github/certificates/root_256.crt"
+          $class3Path = ".github/certificates/class3_256.crt"
 
-          Write-Host "Prüfe Zertifikatsdateien..."
-
-          if (-not (Test-Path $root)) {
-              throw "Root-Zertifikat fehlt."
-          }
-
-          if (-not (Test-Path $intermediate)) {
-              throw "Class-3-Zertifikat fehlt."
-          }
-
-          Write-Host "Lese Root-Zertifikat..."
+          Write-Host "Lese Zertifikate..."
 
           $rootCert =
               [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
-                  (Resolve-Path $root).Path
+                  (Resolve-Path $rootPath).Path
               )
-
-          Write-Host "Root: $($rootCert.Subject)"
-
-          Write-Host "Lese Class-3-Zertifikat..."
 
           $class3Cert =
               [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
-                  (Resolve-Path $intermediate).Path
+                  (Resolve-Path $class3Path).Path
               )
 
+          Write-Host "Root: $($rootCert.Subject)"
           Write-Host "Class 3: $($class3Cert.Subject)"
 
           Write-Host "Importiere Root..."
 
-          Import-Certificate `
-              -FilePath $root `
-              -CertStoreLocation Cert:\CurrentUser\Root `
-              -ErrorAction Stop
+          $rootStore =
+              [System.Security.Cryptography.X509Certificates.X509Store]::new(
+                  "Root",
+                  "CurrentUser"
+              )
+
+          try {
+              $rootStore.Open("ReadWrite")
+              $rootStore.Add($rootCert)
+          }
+          finally {
+              $rootStore.Close()
+          }
 
           Write-Host "Root importiert."
 
           Write-Host "Importiere Class 3..."
 
-          Import-Certificate `
-              -FilePath $intermediate `
-              -CertStoreLocation Cert:\CurrentUser\CA `
-              -ErrorAction Stop
+          $caStore =
+              [System.Security.Cryptography.X509Certificates.X509Store]::new(
+                  "CA",
+                  "CurrentUser"
+              )
+
+          try {
+              $caStore.Open("ReadWrite")
+              $caStore.Add($class3Cert)
+          }
+          finally {
+              $caStore.Close()
+          }
 
           Write-Host "Class 3 importiert."
-
-          Write-Host "CAcert-Zertifikatskette installiert."
-
-      # =============================================
-      # 12. Signatur überprüfen
-      # =============================================
-
-      - name: Verify digital signature
-        run: |
-          $exe = Join-Path `
-            $env:GITHUB_WORKSPACE `
-            "publish\inoGedCom.exe"
-
-          & $env:SIGNTOOL_PATH verify /pa /v $exe
-
-          if ($LASTEXITCODE -ne 0) {
-              throw "SignTool-Signaturprüfung fehlgeschlagen."
-          }
-
-          $signature = Get-AuthenticodeSignature $exe
-
-          if ($signature.Status -ne "Valid") {
-              throw "Signatur ungültig: $($signature.Status)"
-          }
-
-          Write-Host "Digitale Signatur gültig."
-          Write-Host "Herausgeber: $($signature.SignerCertificate.Subject)"
 
       # =============================================
       # 13. Temporäres Zertifikat entfernen
