@@ -162,24 +162,25 @@ jobs:
       # =============================================
 
       - name: Restore signing certificate
+        shell: pwsh
         env:
           CERTIFICATE_BASE64: ${{ secrets.CODESIGN_CERTIFICATE }}
         run: |
-          if (:IsNullOrWhiteSpace($env:CERTIFICATE_BASE64)) {
+          if ([string]::IsNullOrWhiteSpace($env:CERTIFICATE_BASE64)) {
               throw "GitHub Secret CODESIGN_CERTIFICATE fehlt."
           }
 
           $certificatePath = Join-Path `
-            $env:RUNNER_TEMP `
-            "inoGedCom-signing.pfx"
+              $env:RUNNER_TEMP `
+              "inoGedCom-signing.pfx"
 
           try {
-              $bytes = :FromBase64String(
+              $bytes = [Convert]::FromBase64String(
                   $env:CERTIFICATE_BASE64.Trim()
               )
           }
           catch {
-              throw "CODESIGN_CERTIFICATE enthält ungültige Base64-Daten."
+              throw "CODESIGN_CERTIFICATE enth4-Daten."
           }
 
           [System.IO.File]::WriteAllBytes(
@@ -187,43 +188,44 @@ jobs:
               $bytes
           )
 
-          Write-Host "PFX-Zertifikat bereitgestellt."
+          Write-Host "PFX-Zertifikat erfolgreich bereitgestellt."
 
       # =============================================
       # 11. EXE digital signieren
       # =============================================
 
       - name: Sign executable
+        shell: pwsh
         env:
           CERT_PASSWORD: ${{ secrets.CODESIGN_PASSWORD }}
         run: |
-          if (:IsNullOrEmpty($env:CERT_PASSWORD)) {
+          if ([string]::IsNullOrEmpty($env:CERT_PASSWORD)) {
               throw "GitHub Secret CODESIGN_PASSWORD fehlt."
           }
 
           $certificatePath = Join-Path `
-            $env:RUNNER_TEMP `
-            "inoGedCom-signing.pfx"
+              $env:RUNNER_TEMP `
+              "inoGedCom-signing.pfx"
 
           $exe = Join-Path `
-            $env:GITHUB_WORKSPACE `
-            "publish\inoGedCom.exe"
+              $env:GITHUB_WORKSPACE `
+              "publish\inoGedCom.exe"
 
           if (-not (Test-Path $certificatePath)) {
-              throw "PFX-Zertifikat nicht gefunden."
+              throw "PFX-Zertifikat wurde nicht gefunden."
           }
 
           if (-not (Test-Path $exe)) {
-              throw "inoGedCom.exe nicht gefunden."
+              throw "inoGedCom.exe wurde nicht gefunden."
           }
 
           & $env:SIGNTOOL_PATH sign `
-            /f $certificatePath `
-            /p $env:CERT_PASSWORD `
-            /fd SHA256 `
-            /tr http://timestamp.digicert.com `
-            /td SHA256 `
-            $exe
+              /f $certificatePath `
+              /p $env:CERT_PASSWORD `
+              /fd SHA256 `
+              /tr http://timestamp.digicert.com `
+              /td SHA256 `
+              $exe
 
           if ($LASTEXITCODE -ne 0) {
               throw "Digitale Signierung fehlgeschlagen."
