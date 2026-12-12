@@ -1,6 +1,5 @@
 ﻿Imports inoGedCom.Core.Models
 Imports inoGedCom.Core.Rules
-Imports inoGedCom.Rules
 Imports NUnit.Framework
 
 <TestFixture>

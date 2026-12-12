@@ -1,7 +1,6 @@
 ﻿Imports inoGedCom.Core.Models
 Imports inoGedCom.Core.Rules
 Imports NUnit.Framework
-Imports TestInoGedCom.Rules
 
 Namespace Tests
 

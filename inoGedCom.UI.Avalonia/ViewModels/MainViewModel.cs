@@ -648,9 +648,10 @@ public partial class MainWindowViewModel : ViewModelBase
             new AboutWindowViewModel(window);
 
         if (Application.Current?.ApplicationLifetime
-            is IClassicDesktopStyleApplicationLifetime desktop)
+                is IClassicDesktopStyleApplicationLifetime desktop
+            && desktop.MainWindow is { } mainWindow)
         {
-            await window.ShowDialog(desktop.MainWindow);
+            await window.ShowDialog(mainWindow);
         }
     }
 }

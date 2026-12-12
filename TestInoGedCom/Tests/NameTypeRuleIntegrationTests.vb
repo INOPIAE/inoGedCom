@@ -2,10 +2,6 @@
 Imports inoGedCom.Core.Rules
 Imports inoGedCom.Core.Services
 Imports inoGedCom.Core.Writer
-Imports inoGedCom.Gedcom7.Parser
-Imports inoGedCom.Gedcom7.Writer
-Imports inoGedCom.Rules
-Imports inoGedCom.Services
 Imports NUnit.Framework
 Imports NUnit.Framework.Legacy
 

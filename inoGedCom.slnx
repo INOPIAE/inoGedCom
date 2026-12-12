@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/.github/" />
+  <Folder Name="/.github/workflows/">
+    <File Path="build.yml" />
+  </Folder>
   <Folder Name="/Projektmappenelemente/">
     <File Path=".gitignore" />
     <File Path=".marcus/orte_ideen.md" />

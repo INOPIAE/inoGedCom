@@ -5,6 +5,9 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+	 <AssemblyName>inoGedCom</AssemblyName>
+	 <Product>inoGedCom</Product>
+	 <Version>0.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
