@@ -234,6 +234,65 @@ jobs:
           Write-Host "inoGedCom.exe erfolgreich signiert."
 
       # =============================================
+      # CAcert-Zertifikatskette für lokale Prüfung
+      # =============================================
+
+      - name: Install CAcert certificate chain
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $root = ".github/certificates/root_256.crt"
+          $intermediate = ".github/certificates/class3_256.crt"
+
+          Write-Host "Prüfe Zertifikatsdateien..."
+
+          if (-not (Test-Path $root)) {
+              throw "Root-Zertifikat fehlt."
+          }
+
+          if (-not (Test-Path $intermediate)) {
+              throw "Class-3-Zertifikat fehlt."
+          }
+
+          Write-Host "Lese Root-Zertifikat..."
+
+          $rootCert =
+              [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+                  (Resolve-Path $root).Path
+              )
+
+          Write-Host "Root: $($rootCert.Subject)"
+
+          Write-Host "Lese Class-3-Zertifikat..."
+
+          $class3Cert =
+              [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+                  (Resolve-Path $intermediate).Path
+              )
+
+          Write-Host "Class 3: $($class3Cert.Subject)"
+
+          Write-Host "Importiere Root..."
+
+          Import-Certificate `
+              -FilePath $root `
+              -CertStoreLocation Cert:\CurrentUser\Root `
+              -ErrorAction Stop
+
+          Write-Host "Root importiert."
+
+          Write-Host "Importiere Class 3..."
+
+          Import-Certificate `
+              -FilePath $intermediate `
+              -CertStoreLocation Cert:\CurrentUser\CA `
+              -ErrorAction Stop
+
+          Write-Host "Class 3 importiert."
+
+          Write-Host "CAcert-Zertifikatskette installiert."
+
+      # =============================================
       # 12. Signatur überprüfen
       # =============================================
 
