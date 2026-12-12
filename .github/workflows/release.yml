@@ -16,8 +16,10 @@ concurrency:
 
 jobs:
   release:
-    name: Build, Test, Sign and Release
+    name: Build, Test and Release
+
     runs-on: windows-2022
+
     environment: release
 
     defaults:
@@ -47,7 +49,12 @@ jobs:
       # =============================================
 
       - name: Restore dependencies
-        run: dotnet restore inoGedCom.slnx
+        run: |
+          dotnet restore inoGedCom.slnx
+
+          if ($LASTEXITCODE -ne 0) {
+              throw "Restore fehlgeschlagen."
+          }
 
       # =============================================
       # 4. Gesamte Solution kompilieren
@@ -127,195 +134,191 @@ jobs:
 
       # =============================================
       # 9. SignTool suchen
+      # DEAKTIVIERT
       # =============================================
 
-      - name: Locate SignTool
-        run: |
-          $sdkPath = "C:\Program Files (x86)\Windows Kits\10\bin"
-
-          $tools = Get-ChildItem `
-            -Path $sdkPath `
-            -Filter signtool.exe `
-            -Recurse `
-            -ErrorAction SilentlyContinue |
-            Where-Object {
-                $_.FullName -match '\\x64\\signtool\.exe$'
-            } |
-            Sort-Object FullName -Descending
-
-          $tool = $tools | Select-Object -First 1
-
-          if ($null -eq $tool) {
-              throw "SignTool wurde nicht gefunden."
-          }
-
-          "SIGNTOOL_PATH=$($tool.FullName)" |
-            Out-File `
-              -FilePath $env:GITHUB_ENV `
-              -Append `
-              -Encoding utf8
-
-          Write-Host "SignTool gefunden."
+      # - name: Locate SignTool
+      #   run: |
+      #     $sdkPath = "C:\Program Files (x86)\Windows Kits\10\bin"
+      #
+      #     $tools = Get-ChildItem `
+      #       -Path $sdkPath `
+      #       -Filter signtool.exe `
+      #       -Recurse `
+      #       -ErrorAction SilentlyContinue |
+      #       Where-Object {
+      #           $_.FullName -match '\\x64\\signtool\.exe$'
+      #       } |
+      #       Sort-Object FullName -Descending
+      #
+      #     $tool = $tools | Select-Object -First 1
+      #
+      #     if ($null -eq $tool) {
+      #         throw "SignTool wurde nicht gefunden."
+      #     }
+      #
+      #     "SIGNTOOL_PATH=$($tool.FullName)" |
+      #       Out-File `
+      #         -FilePath $env:GITHUB_ENV `
+      #         -Append `
+      #         -Encoding utf8
 
       # =============================================
       # 10. PFX-Zertifikat wiederherstellen
+      # DEAKTIVIERT
       # =============================================
 
-      - name: Restore signing certificate
-        shell: pwsh
-        env:
-          CERTIFICATE_BASE64: ${{ secrets.CODESIGN_CERTIFICATE }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:CERTIFICATE_BASE64)) {
-              throw "GitHub Secret CODESIGN_CERTIFICATE fehlt."
-          }
-
-          $certificatePath = Join-Path `
-              $env:RUNNER_TEMP `
-              "inoGedCom-signing.pfx"
-
-          try {
-              $bytes = [Convert]::FromBase64String(
-                  $env:CERTIFICATE_BASE64.Trim()
-              )
-          }
-          catch {
-              throw "CODESIGN_CERTIFICATE enth4-Daten."
-          }
-
-          [System.IO.File]::WriteAllBytes(
-              $certificatePath,
-              $bytes
-          )
-
-          Write-Host "PFX-Zertifikat erfolgreich bereitgestellt."
+      # - name: Restore signing certificate
+      #   env:
+      #     CERTIFICATE_BASE64: ${{ secrets.CODESIGN_CERTIFICATE }}
+      #   run: |
+      #     if (:IsNullOrWhiteSpace($env:CERTIFICATE_BASE64)) {
+      #         throw "CODESIGN_CERTIFICATE fehlt."
+      #     }
+      #
+      #     $certificatePath = Join-Path `
+      #       $env:RUNNER_TEMP `
+      #       "inoGedCom-signing.pfx"
+      #
+      #     try {
+      #         $bytes = :FromBase64String(
+      #             $env:CERTIFICATE_BASE64.Trim()
+      #         )
+      #     }
+      #     catch {
+      #         throw "Ungültige Base64-Daten."
+      #     }
+      #
+      #     [System.IO.File]::WriteAllBytes(
+      #         $certificatePath,
+      #         $bytes
+      #     )
 
       # =============================================
       # 11. EXE digital signieren
+      # DEAKTIVIERT
       # =============================================
 
-      - name: Sign executable
-        shell: pwsh
-        env:
-          CERT_PASSWORD: ${{ secrets.CODESIGN_PASSWORD }}
-        run: |
-          if ([string]::IsNullOrEmpty($env:CERT_PASSWORD)) {
-              throw "GitHub Secret CODESIGN_PASSWORD fehlt."
-          }
-
-          $certificatePath = Join-Path `
-              $env:RUNNER_TEMP `
-              "inoGedCom-signing.pfx"
-
-          $exe = Join-Path `
-              $env:GITHUB_WORKSPACE `
-              "publish\inoGedCom.exe"
-
-          if (-not (Test-Path $certificatePath)) {
-              throw "PFX-Zertifikat wurde nicht gefunden."
-          }
-
-          if (-not (Test-Path $exe)) {
-              throw "inoGedCom.exe wurde nicht gefunden."
-          }
-
-          & $env:SIGNTOOL_PATH sign `
-              /f $certificatePath `
-              /p $env:CERT_PASSWORD `
-              /fd SHA256 `
-              /tr http://timestamp.digicert.com `
-              /td SHA256 `
-              $exe
-
-          if ($LASTEXITCODE -ne 0) {
-              throw "Digitale Signierung fehlgeschlagen."
-          }
-
-          Write-Host "inoGedCom.exe erfolgreich signiert."
+      # - name: Sign executable
+      #   env:
+      #     CERT_PASSWORD: ${{ secrets.CODESIGN_PASSWORD }}
+      #   run: |
+      #     if (:IsNullOrEmpty($env:CERT_PASSWORD)) {
+      #         throw "CODESIGN_PASSWORD fehlt."
+      #     }
+      #
+      #     $certificatePath = Join-Path `
+      #       $env:RUNNER_TEMP `
+      #       "inoGedCom-signing.pfx"
+      #
+      #     $exe = Join-Path `
+      #       $env:GITHUB_WORKSPACE `
+      #       "publish\inoGedCom.exe"
+      #
+      #     & $env:SIGNTOOL_PATH sign `
+      #       /f $certificatePath `
+      #       /p $env:CERT_PASSWORD `
+      #       /fd SHA256 `
+      #       /tr http://timestamp.digicert.com `
+      #       /td SHA256 `
+      #       $exe
+      #
+      #     if ($LASTEXITCODE -ne 0) {
+      #         throw "Digitale Signierung fehlgeschlagen."
+      #     }
 
       # =============================================
-      # CAcert-Zertifikatskette für lokale Prüfung
+      # 12. CAcert-Zertifikatskette installieren
+      # DEAKTIVIERT
       # =============================================
 
-      - name: Install CAcert certificate chain
-        shell: pwsh
-        timeout-minutes: 3
-        run: |
-          $rootPath = ".github/certificates/root_256.crt"
-          $class3Path = ".github/certificates/class3_256.crt"
-
-          Write-Host "Lese Zertifikate..."
-
-          $rootCert =
-              [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
-                  (Resolve-Path $rootPath).Path
-              )
-
-          $class3Cert =
-              [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
-                  (Resolve-Path $class3Path).Path
-              )
-
-          Write-Host "Root: $($rootCert.Subject)"
-          Write-Host "Class 3: $($class3Cert.Subject)"
-
-          Write-Host "Importiere Root..."
-
-          $rootStore =
-              [System.Security.Cryptography.X509Certificates.X509Store]::new(
-                  "Root",
-                  "CurrentUser"
-              )
-
-          try {
-              $rootStore.Open("ReadWrite")
-              $rootStore.Add($rootCert)
-          }
-          finally {
-              $rootStore.Close()
-          }
-
-          Write-Host "Root importiert."
-
-          Write-Host "Importiere Class 3..."
-
-          $caStore =
-              [System.Security.Cryptography.X509Certificates.X509Store]::new(
-                  "CA",
-                  "CurrentUser"
-              )
-
-          try {
-              $caStore.Open("ReadWrite")
-              $caStore.Add($class3Cert)
-          }
-          finally {
-              $caStore.Close()
-          }
-
-          Write-Host "Class 3 importiert."
+      # - name: Install CAcert certificate chain
+      #   timeout-minutes: 3
+      #   run: |
+      #     $rootPath = ".github/certificates/root_256.crt"
+      #     $class3Path = ".github/certificates/class3_256.crt"
+      #
+      #     $rootCert =
+      #       [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+      #         (Resolve-Path $rootPath).Path
+      #       )
+      #
+      #     $class3Cert =
+      #       [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+      #         (Resolve-Path $class3Path).Path
+      #       )
+      #
+      #     $rootStore =
+      #       [System.Security.Cryptography.X509Certificates.X509Store]::new(
+      #         "Root",
+      #         "CurrentUser"
+      #       )
+      #
+      #     try {
+      #         $rootStore.Open("ReadWrite")
+      #         $rootStore.Add($rootCert)
+      #     }
+      #     finally {
+      #         $rootStore.Close()
+      #     }
+      #
+      #     $caStore =
+      #       [System.Security.Cryptography.X509Certificates.X509Store]::new(
+      #         "CA",
+      #         "CurrentUser"
+      #       )
+      #
+      #     try {
+      #         $caStore.Open("ReadWrite")
+      #         $caStore.Add($class3Cert)
+      #     }
+      #     finally {
+      #         $caStore.Close()
+      #     }
 
       # =============================================
-      # 13. Temporäres Zertifikat entfernen
+      # 13. Digitale Signatur überprüfen
+      # DEAKTIVIERT
       # =============================================
 
-      - name: Remove temporary certificate
-        if: always()
-        run: |
-          $certificatePath = Join-Path `
-            $env:RUNNER_TEMP `
-            "inoGedCom-signing.pfx"
-
-          if (Test-Path $certificatePath) {
-              Remove-Item `
-                -Path $certificatePath `
-                -Force
-
-              Write-Host "Temporäre PFX-Datei entfernt."
-          }
+      # - name: Verify digital signature
+      #   run: |
+      #     $exe = Join-Path `
+      #       $env:GITHUB_WORKSPACE `
+      #       "publish\inoGedCom.exe"
+      #
+      #     & $env:SIGNTOOL_PATH verify /pa /v $exe
+      #
+      #     if ($LASTEXITCODE -ne 0) {
+      #         throw "Signaturprüfung fehlgeschlagen."
+      #     }
+      #
+      #     $signature = Get-AuthenticodeSignature $exe
+      #
+      #     if ($signature.Status -ne "Valid") {
+      #         throw "Signatur ungültig."
+      #     }
 
       # =============================================
-      # 14. Lizenz und README hinzufügen
+      # 14. Temporäres Zertifikat entfernen
+      # DEAKTIVIERT
+      # =============================================
+
+      # - name: Remove temporary certificate
+      #   if: always()
+      #   run: |
+      #     $certificatePath = Join-Path `
+      #       $env:RUNNER_TEMP `
+      #       "inoGedCom-signing.pfx"
+      #
+      #     if (Test-Path $certificatePath) {
+      #         Remove-Item `
+      #           -Path $certificatePath `
+      #           -Force
+      #     }
+
+      # =============================================
+      # 15. Lizenz und README hinzufügen
       # =============================================
 
       - name: Add release documentation
@@ -335,7 +338,7 @@ jobs:
           }
 
       # =============================================
-      # 15. Release-ZIP erstellen
+      # 16. Release-ZIP erstellen
       # =============================================
 
       - name: Create release archive
@@ -360,28 +363,28 @@ jobs:
               throw "Release-ZIP wurde nicht erstellt."
           }
 
-          Write-Host "Release-Paket erstellt: $archive"
-
           "RELEASE_ARCHIVE=$archive" |
             Out-File `
               -FilePath $env:GITHUB_ENV `
               -Append `
               -Encoding utf8
 
+          Write-Host "Release-Paket erstellt: $archive"
+
       # =============================================
-      # 16. Signiertes ZIP als Artefakt hochladen
+      # 17. ZIP als Artefakt hochladen
       # =============================================
 
-      - name: Upload signed artifact
+      - name: Upload release artifact
         uses: actions/upload-artifact@v6
         with:
-          name: inoGedCom-signed-win-x64
+          name: inoGedCom-unsigned-win-x64
           path: ${{ env.RELEASE_ARCHIVE }}
           if-no-files-found: error
           retention-days: 30
 
       # =============================================
-      # 17. GitHub Release erstellen
+      # 18. GitHub Release erstellen
       # =============================================
 
       - name: Create GitHub Release
