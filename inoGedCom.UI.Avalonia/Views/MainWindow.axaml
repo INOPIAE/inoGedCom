@@ -315,23 +315,335 @@
 
             </TabItem>
 
-            <!-- ================================== -->
+            <!-- ====================================== -->
             <!-- TAB 3: Spezielle Regeln -->
-            <!-- ================================== -->
+            <!-- ====================================== -->
 
             <TabItem Header="Spezielle Regeln">
 
-                <Grid Margin="10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
 
-                    <!--
-                    Dieser Bereich bleibt zunächst leer.
+                    <StackPanel Margin="15"
+                                Spacing="15">
 
-                    Hier können später spezielle
-                    GEDCOM-Regeln und Einstellungen
-                    ergänzt werden.
-                    -->
+                        <!-- ================================== -->
+                        <!-- IDNO-Regel -->
+                        <!-- ================================== -->
 
-                </Grid>
+                        <GroupBox Header="IDNO-Regel">
+
+                            <Grid Margin="15"
+                                  ColumnDefinitions="170,*"
+                                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                                  RowSpacing="12"
+                                  ColumnSpacing="10">
+
+                                <!-- GEDCOM-Tag -->
+
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="0"
+                                           Text="GEDCOM-Tag:"
+                                           VerticalAlignment="Center" />
+
+                                <TextBox Grid.Row="0"
+                                         Grid.Column="1"
+                                         Text="{Binding NodeTargetTag}"
+                                         IsReadOnly="True"
+                                         Width="150"
+                                         HorizontalAlignment="Left" />
+
+                                <!-- Suchart -->
+
+                                <TextBlock Grid.Row="1"
+                                           Grid.Column="0"
+                                           Text="Suchart:"
+                                           VerticalAlignment="Center" />
+
+                                <ComboBox Grid.Row="1"
+                                          Grid.Column="1"
+                                          ItemsSource="{Binding NodeMatchTypes}"
+                                          SelectedItem="{Binding SelectedNodeMatchType}"
+                                          Width="220"
+                                          HorizontalAlignment="Left" />
+
+                                <!-- Suchmuster -->
+
+                                <TextBlock Grid.Row="2"
+                                           Grid.Column="0"
+                                           Text="Suchmuster:"
+                                           VerticalAlignment="Center" />
+
+                                <TextBox Grid.Row="2"
+                                         Grid.Column="1"
+                                         Text="{Binding NodeSearchPattern}"
+                                         PlaceholderText="Suchmuster mit * und ? eingeben" />
+
+                                <!-- Groß-/Kleinschreibung -->
+
+                                <TextBlock Grid.Row="3"
+                                           Grid.Column="0"
+                                           Text="Vergleich:"
+                                           VerticalAlignment="Center" />
+
+                                <CheckBox Grid.Row="3"
+                                          Grid.Column="1"
+                                          Content="Groß-/Kleinschreibung ignorieren"
+                                          IsChecked="{Binding NodeIgnoreCase}"
+                                          VerticalAlignment="Center" />
+
+                                <!-- Aktion -->
+
+                                <TextBlock Grid.Row="4"
+                                           Grid.Column="0"
+                                           Text="Aktion:"
+                                           VerticalAlignment="Center" />
+
+                                <ComboBox Grid.Row="4"
+                                          Grid.Column="1"
+                                          ItemsSource="{Binding NodeActionTypes}"
+                                          SelectedItem="{Binding SelectedNodeActionType}"
+                                          Width="220"
+                                          HorizontalAlignment="Left" />
+
+                                <!-- Ersetzungswert -->
+
+                                <TextBlock Grid.Row="5"
+                                           Grid.Column="0"
+                                           Text="Ersetzungswert:"
+                                           VerticalAlignment="Center" />
+
+                                <TextBox Grid.Row="5"
+                                         Grid.Column="1"
+                                         Text="{Binding NodeReplacementValue}"
+                                         IsEnabled="{Binding IsNodeReplacementEnabled}"
+                                         PlaceholderText="Neuer Wert, optional mit {1}, {2} ..." />
+
+                            </Grid>
+
+                        </GroupBox>
+
+                        <!-- ================================== -->
+                        <!-- Hinweise zu Platzhaltern -->
+                        <!-- ================================== -->
+
+                        <GroupBox Header="Platzhalter">
+
+                            <StackPanel Margin="15"
+                                        Spacing="8">
+
+                                <TextBlock
+                                    Text="* = beliebig viele Zeichen"
+                                    TextWrapping="Wrap" />
+
+                                <TextBlock
+                                    Text="? = genau ein beliebiges Zeichen"
+                                    TextWrapping="Wrap" />
+
+                                <TextBlock
+                                    Text="{}{1}, {2} = übernommene Suchbestandteile bei Ersetzungen"
+                                    TextWrapping="Wrap" />
+
+                                <Separator Margin="0,5" />
+
+                                <TextBlock
+                                    Text="Beispiel:"
+                                    FontWeight="Bold" />
+
+                                <TextBlock
+                                    Text="Suchmuster: https://example.org/person/*"
+                                    TextWrapping="Wrap" />
+
+                                <TextBlock
+                                    Text="Ersetzung: https://archive.example.org/person/{1}"
+                                    TextWrapping="Wrap" />
+
+                            </StackPanel>
+
+                        </GroupBox>
+
+                        <!-- ================================== -->
+                        <!-- Sicherheitshinweis -->
+                        <!-- ================================== -->
+
+                        <Border Padding="15"
+                                BorderThickness="1"
+                                CornerRadius="5">
+
+                            <TextBlock
+                                Text="Vor dem Löschen von GEDCOM-Knoten ist ein Kontrolllauf mit vollständiger Vorschau und ausdrücklicher Bestätigung erforderlich."
+                                TextWrapping="Wrap" />
+
+                        </Border>
+
+					<!-- ====================================== -->
+                    <!-- IDNO-Kontrolllauf -->
+                    <!-- ====================================== -->
+
+                    <GroupBox Header="Kontrolllauf">
+
+                        <StackPanel Margin="15"
+                                    Spacing="12">
+
+                            <Button
+                                Content="Änderungen prüfen"
+                                Command="{Binding PreviewNodeRuleCommand}"
+                                HorizontalAlignment="Left"
+                                Padding="20,10" />
+
+                            <TextBlock
+                                Text="{Binding NodePreviewStatus}"
+                                FontWeight="SemiBold"
+                                TextWrapping="Wrap" />
+
+                            <Grid ColumnDefinitions="Auto,Auto,Auto"
+                                  ColumnSpacing="30">
+
+                                <StackPanel Grid.Column="0"
+                                            Spacing="5">
+
+                                    <TextBlock
+                                        Text="Gefundene IDNO-Einträge:"
+                                        FontWeight="Bold" />
+
+                                    <TextBlock
+                                        Text="{Binding NodePreviewMatchCount}" />
+
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1"
+                                            Spacing="5">
+
+                                    <TextBlock
+                                        Text="Unterknoten:"
+                                        FontWeight="Bold" />
+
+                                    <TextBlock
+                                        Text="{Binding NodePreviewChildCount}" />
+
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2"
+                                            Spacing="5">
+
+                                    <TextBlock
+                                        Text="Zu löschende Knoten:"
+                                        FontWeight="Bold" />
+
+                                    <TextBlock
+                                        Text="{Binding NodePreviewDeleteCount}" />
+
+                                </StackPanel>
+
+                            </Grid>
+
+                        </StackPanel>
+
+                    </GroupBox>
+					
+					<!-- ====================================== -->
+                    <!-- Trefferliste -->
+                    <!-- ====================================== -->
+
+                    <GroupBox Header="Gefundene IDNO-Einträge">
+
+                        <Grid Margin="10"
+                              RowDefinitions="Auto,*">
+
+                            <TextBlock Grid.Row="0"
+                                       Margin="0,0,0,10"
+                                       Text="Wähle einen Treffer aus, um seine vollständige GEDCOM-Unterstruktur anzuzeigen."
+                                       TextWrapping="Wrap" />
+
+                            <DataGrid Grid.Row="1"
+                                      ItemsSource="{Binding NodePreviewItems}"
+                                      SelectedItem="{Binding SelectedNodePreviewItem}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="False"
+                                      Height="250">
+
+                                <DataGrid.Columns>
+
+                                    <DataGridCheckBoxColumn
+                                        Header="Auswahl"
+                                        Binding="{Binding IsSelected}"
+                                        Width="80" />
+
+                                    <DataGridTextColumn
+                                        Header="Datensatz"
+                                        Binding="{Binding RecordId}"
+                                        IsReadOnly="True"
+                                        Width="120" />
+
+                                    <DataGridTextColumn
+                                        Header="Tag"
+                                        Binding="{Binding Tag}"
+                                        IsReadOnly="True"
+                                        Width="80" />
+
+                                    <DataGridTextColumn
+                                        Header="Originalwert"
+                                        Binding="{Binding OriginalValue}"
+                                        IsReadOnly="True"
+                                        Width="3*" />
+
+                                    <DataGridTextColumn
+                                        Header="Aktion"
+                                        Binding="{Binding ActionType}"
+                                        IsReadOnly="True"
+                                        Width="100" />
+
+                                    <DataGridTextColumn
+                                        Header="Neuer Wert"
+                                        Binding="{Binding NewValue}"
+                                        IsReadOnly="True"
+                                        Width="3*" />
+
+                                    <DataGridTextColumn
+                                        Header="Unterknoten"
+                                        Binding="{Binding ChildNodeCount}"
+                                        IsReadOnly="True"
+                                        Width="100" />
+
+                                </DataGrid.Columns>
+
+                            </DataGrid>
+
+                        </Grid>
+
+                    </GroupBox>
+					
+					<!-- ====================================== -->
+                    <!-- GEDCOM-Detailvorschau -->
+                    <!-- ====================================== -->
+
+                    <GroupBox Header="GEDCOM-Unterstruktur">
+
+                        <Grid Margin="10"
+                              RowDefinitions="Auto,*">
+
+                            <TextBlock Grid.Row="0"
+                                       Margin="0,0,0,10"
+                                       Text="Vollständiger GEDCOM-Teilbaum des ausgewählten Treffers:"
+                                       TextWrapping="Wrap" />
+
+                            <TextBox Grid.Row="1"
+                                     Text="{Binding SelectedNodeGedcomPreview}"
+                                     IsReadOnly="True"
+                                     AcceptsReturn="True"
+                                     TextWrapping="NoWrap"
+                                     FontFamily="Consolas"
+                                     MinHeight="150"
+                                     MaxHeight="300"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Auto" />
+
+                        </Grid>
+
+                    </GroupBox>
+				
+                    </StackPanel>
+
+                </ScrollViewer>
 
             </TabItem>
 

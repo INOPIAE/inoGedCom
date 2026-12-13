@@ -10,6 +10,7 @@ using inoGedCom.Core.Rules;
 using inoGedCom.Core.Services;
 using inoGedCom.Core.Statistics;
 using inoGedCom.Core.Writer;
+using inoGedCom.Core.Enums;
 using inoGedCom.UI.Avalonia.Services;
 using inoGedCom.UI.Avalonia.Views;
 using System;
@@ -54,16 +55,139 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private string logText = "";
 
+    // ============================================================
+    // Spezielle Regeln: IDNO
+    // ============================================================
+
+    /// <summary>
+    /// GEDCOM-Tag, das verarbeitet werden soll.
+    /// Zunächst ausschließlich IDNO.
+    /// </summary>
+    [ObservableProperty]
+    private string nodeTargetTag = "IDNO";
+
+    /// <summary>
+    /// Suchart für den Knotenwert.
+    /// </summary>
+    [ObservableProperty]
+    private NodeMatchType selectedNodeMatchType =
+        NodeMatchType.Contains;
+
+    /// <summary>
+    /// Suchmuster mit * und ? als Platzhalter.
+    /// </summary>
+    [ObservableProperty]
+    private string nodeSearchPattern = "";
+
+    /// <summary>
+    /// Groß- und Kleinschreibung ignorieren.
+    /// </summary>
+    [ObservableProperty]
+    private bool nodeIgnoreCase = true;
+
+    /// <summary>
+    /// Gewünschte Aktion.
+    /// </summary>
+    [ObservableProperty]
+    private NodeActionType selectedNodeActionType =
+        NodeActionType.Delete;
+
+    /// <summary>
+    /// Neuer Wert bei der Aktion Replace.
+    /// Unterstützt {1}, {2} usw.
+    /// </summary>
+    [ObservableProperty]
+    private string nodeReplacementValue = "";
+
+    /// <summary>
+    /// Aktuell ausgewählter Treffer im Vorschau-DataGrid.
+    /// </summary>
+    [ObservableProperty]
+    private NodeRulePreviewItem? selectedNodePreviewItem;
+
+    /// <summary>
+    /// Anzahl der gefundenen IDNO-Einträge.
+    /// </summary>
+    [ObservableProperty]
+    private int nodePreviewMatchCount;
+
+    /// <summary>
+    /// Anzahl der Unterknoten aller Treffer.
+    /// </summary>
+    [ObservableProperty]
+    private int nodePreviewChildCount;
+
+    /// <summary>
+    /// Anzahl der Knoten, die bei einer
+    /// Löschaktion insgesamt entfernt würden.
+    /// </summary>
+    [ObservableProperty]
+    private int nodePreviewDeleteCount;
+
+    /// <summary>
+    /// Statusmeldung des Kontrolllaufs.
+    /// </summary>
+    [ObservableProperty]
+    private string nodePreviewStatus = "Noch kein Kontrolllauf durchgeführt.";
+
+    /// <summary>
+    /// Gibt an, ob ein gültiges Vorschauergebnis vorliegt.
+    /// </summary>
+    [ObservableProperty]
+    private bool hasNodePreview;
+
+    /// <summary>
+    /// Verfügbare Sucharten.
+    /// </summary>
+    public Array NodeMatchTypes =>
+        Enum.GetValues(typeof(NodeMatchType));
+
+    /// <summary>
+    /// Verfügbare Aktionen.
+    /// </summary>
+    public Array NodeActionTypes =>
+        Enum.GetValues(typeof(NodeActionType));
+
+    /// <summary>
+    /// Zeigt an, ob ein Ersetzungswert benötigt wird.
+    /// </summary>
+    public bool IsNodeReplacementEnabled =>
+        SelectedNodeActionType == NodeActionType.Replace;
+
     public ObservableCollection<RuleItemViewModel> Rules { get; } =
         new();
 
     public ObservableCollection<PlaceVariantViewModel> PlaceVariants { get; } =
         new();
 
+    // ============================================================
+    // Spezielle Regeln: Kontrolllauf
+    // ============================================================
+
+    /// <summary>
+    /// Treffer des letzten IDNO-Kontrolllaufs.
+    /// </summary>
+    public ObservableCollection<NodeRulePreviewItem> NodePreviewItems { get; } =
+        new();
+
+    /// <summary>
+    /// Ergebnis des letzten Kontrolllaufs.
+    /// Wird später für die bestätigte Ausführung benötigt.
+    /// </summary>
+    private NodeRulePreviewResult? _nodePreviewResult;
     public string WindowTitle =>
     string.IsNullOrWhiteSpace(FileName)
         ? "inoGedCom"
         : $"inoGedCom - {System.IO.Path.GetFileName(FileName)} ({FileName})";
+
+    /// <summary>
+    /// Vollständige GEDCOM-Darstellung des
+    /// aktuell ausgewählten Treffers.
+    /// </summary>
+    public string SelectedNodeGedcomPreview =>
+        SelectedNodePreviewItem?.GedcomPreview
+        ?? string.Empty;
+
 
     public MainWindowViewModel(
         IFileDialogService fileDialogService)
@@ -163,6 +287,219 @@ public partial class MainWindowViewModel : ViewModelBase
 
     }
 
+
+    /// <summary>
+    /// Erstellt die Regeldefinition aus den aktuellen
+    /// Eingaben im Tab "Spezielle Regeln".
+    /// </summary>
+    private NodeRuleDefinition CreateNodeRuleDefinition()
+    {
+        return new NodeRuleDefinition
+        {
+            IsEnabled = true,
+
+            TargetTag = NodeTargetTag,
+
+            MatchType = SelectedNodeMatchType,
+
+            SearchPattern = NodeSearchPattern,
+
+            IgnoreCase = NodeIgnoreCase,
+
+            ActionType = SelectedNodeActionType,
+
+            ReplacementValue = NodeReplacementValue
+        };
+    }
+
+    partial void OnSelectedNodePreviewItemChanged(
+    NodeRulePreviewItem? value)
+    {
+        OnPropertyChanged(
+            nameof(SelectedNodeGedcomPreview));
+    }
+
+    /// <summary>
+    /// Führt einen lesenden Kontrolllauf für
+    /// die konfigurierte IDNO-Regel durch.
+    /// </summary>
+    [RelayCommand]
+    private void PreviewNodeRule()
+    {
+        if (_document is null)
+        {
+            NodePreviewStatus = "Keine GEDCOM-Datei geladen.";
+            StatusMessage = NodePreviewStatus;
+            return;
+        }
+
+        try
+        {
+            // Vorherige Vorschau verwerfen.
+
+            _nodePreviewResult = null;
+
+            NodePreviewItems.Clear();
+
+            SelectedNodePreviewItem = null;
+
+            NodePreviewMatchCount = 0;
+            NodePreviewChildCount = 0;
+            NodePreviewDeleteCount = 0;
+
+            HasNodePreview = false;
+
+            // Aktuelle Regeldefinition aus dem UI erstellen.
+
+            var definition =
+                CreateNodeRuleDefinition();
+
+            // Kontrolllauf durchführen.
+            // Analyze verändert keine GEDCOM-Daten.
+
+            var service =
+                new NodeRulePreviewService();
+
+            var result =
+                service.Analyze(
+                    _document,
+                    definition);
+
+            // Ergebnis speichern.
+
+            _nodePreviewResult = result;
+
+            // Treffer in die UI übernehmen.
+
+            foreach (var item in result.Items)
+            {
+                NodePreviewItems.Add(item);
+            }
+
+            // Statistik übernehmen.
+
+            NodePreviewMatchCount =
+                result.MatchCount;
+
+            NodePreviewChildCount =
+                result.ChildNodeCount;
+
+            NodePreviewDeleteCount =
+                result.TotalDeleteNodeCount;
+
+            HasNodePreview = true;
+
+            // Ersten Treffer automatisch auswählen.
+
+            SelectedNodePreviewItem =
+                NodePreviewItems.FirstOrDefault();
+
+            // Status aktualisieren.
+
+            NodePreviewStatus =
+                $"{result.MatchCount} IDNO-Treffer gefunden.";
+
+            StatusMessage =
+                "IDNO-Kontrolllauf abgeschlossen.";
+
+            // Protokoll ergänzen.
+
+            AppendLog("");
+            AppendLog("=== IDNO-Kontrolllauf ===");
+
+            AppendLog(
+                $"Suchmuster: {definition.SearchPattern}");
+
+            AppendLog(
+                $"Suchart: {definition.MatchType}");
+
+            AppendLog(
+                $"Aktion: {definition.ActionType}");
+
+            AppendLog(
+                $"Treffer: {result.MatchCount}");
+
+            AppendLog(
+                $"Unterknoten: {result.ChildNodeCount}");
+
+            if (definition.ActionType == NodeActionType.Delete)
+            {
+                AppendLog(
+                    $"Zu löschende Knoten: {result.TotalDeleteNodeCount}");
+            }
+
+            AppendLog(
+                "Kontrolllauf abgeschlossen. Keine Daten verändert.");
+        }
+        catch (Exception ex)
+        {
+            _nodePreviewResult = null;
+
+            NodePreviewItems.Clear();
+
+            SelectedNodePreviewItem = null;
+
+            HasNodePreview = false;
+
+            NodePreviewMatchCount = 0;
+            NodePreviewChildCount = 0;
+            NodePreviewDeleteCount = 0;
+
+            NodePreviewStatus =
+                $"Fehler beim Kontrolllauf: {ex.Message}";
+
+            StatusMessage = NodePreviewStatus;
+
+            AppendLog(
+                $"FEHLER IDNO-Kontrolllauf: {ex.Message}");
+        }
+    }
+
+    private void InvalidateNodePreview()
+    {
+        _nodePreviewResult = null;
+
+        NodePreviewItems.Clear();
+
+        SelectedNodePreviewItem = null;
+
+        NodePreviewMatchCount = 0;
+        NodePreviewChildCount = 0;
+        NodePreviewDeleteCount = 0;
+
+        HasNodePreview = false;
+
+        NodePreviewStatus =
+            "Regel geändert. Bitte Kontrolllauf erneut durchführen.";
+    }
+
+    partial void OnNodeSearchPatternChanged(string value)
+    {
+        InvalidateNodePreview();
+    }
+
+    partial void OnSelectedNodeMatchTypeChanged(NodeMatchType value)
+    {
+        InvalidateNodePreview();
+    }
+
+    partial void OnSelectedNodeActionTypeChanged(NodeActionType value)
+    {
+        OnPropertyChanged(
+            nameof(IsNodeReplacementEnabled));
+
+        InvalidateNodePreview();
+    }
+
+    partial void OnNodeIgnoreCaseChanged(bool value)
+    {
+        InvalidateNodePreview();
+    }
+
+    partial void OnNodeReplacementValueChanged(string value)
+    {
+        InvalidateNodePreview();
+    }
     [RelayCommand]
     private async Task OpenFile()
     {
