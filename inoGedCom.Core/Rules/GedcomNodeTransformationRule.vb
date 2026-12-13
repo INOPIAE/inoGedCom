@@ -38,6 +38,15 @@ Namespace Rules
         Private ReadOnly _previewService As New NodeRulePreviewService()
 
         ''' <summary>
+        ''' Optionaler Test-Hook.
+        ''' Wird nach jeder erfolgreich ausgeführten
+        ''' Knotenänderung aufgerufen.
+        '''
+        ''' Standardmäßig Nothing.
+        ''' </summary>
+        Friend Property AfterChangeForTesting As Action(Of Integer)
+
+        ''' <summary>
         ''' Führt die zuvor geprüften und bestätigten
         ''' GEDCOM-Knotenänderungen aus.
         ''' </summary>
@@ -307,133 +316,154 @@ Namespace Rules
             End If
 
             ' =========================================
-            ' 9. Änderungen ausführen
+            ' 9. Änderungen transaktional ausführen
             ' =========================================
 
-            For Each item In selectedItems
+            Using transaction As New GedcomNodeTransaction()
 
-                Dim node =
-                    item.TargetNode
+                For Each item In selectedItems
 
-                Dim record =
-                    node.GetRootRecord()
+                    Dim node =
+                        item.TargetNode
 
-                Dim recordId As String = ""
+                    Dim record =
+                        node.GetRootRecord()
 
-                If record IsNot Nothing Then
+                    Dim recordId As String = ""
 
-                    recordId =
-                        If(record.XRefId, String.Empty)
+                    If record IsNot Nothing Then
 
-                End If
+                        recordId =
+                            If(record.XRefId, String.Empty)
 
-                Select Case definition.ActionType
+                    End If
 
-                    ' ---------------------------------
-                    ' CLEAR
-                    ' ---------------------------------
+                    Select Case definition.ActionType
 
-                    Case NodeActionType.Clear
+            ' ---------------------------------
+            ' CLEAR
+            ' ---------------------------------
 
-                        If String.IsNullOrEmpty(node.Value) Then
-                            Continue For
-                        End If
+                        Case NodeActionType.Clear
 
-                        Dim originalValue =
-                            node.Value
+                            If String.IsNullOrEmpty(node.Value) Then
+                                Continue For
+                            End If
 
-                        node.Value =
-                            String.Empty
+                            Dim originalValue =
+                                node.Value
 
-                        result.Changes += 1
+                            ' Wertänderung im Undo-Journal registrieren.
+                            transaction.SetValue(
+                                node,
+                                String.Empty)
 
-                        result.Messages.Add(
-                            New RuleMessage With {
-                                .RecordId = recordId,
-                                .Message =
-                                    $"{node.Tag}: Wert '{originalValue}' geleert"
-                            })
+                            result.Changes += 1
 
-                    ' ---------------------------------
-                    ' DELETE
-                    ' ---------------------------------
+                            result.Messages.Add(
+                                New RuleMessage With {
+                                    .RecordId = recordId,
+                                    .Message =
+                                        $"{node.Tag}: Wert '{originalValue}' geleert"
+                                })
 
-                    Case NodeActionType.Delete
+            ' ---------------------------------
+            ' DELETE
+            ' ---------------------------------
 
-                        Dim parent =
-                            node.Parent
+                        Case NodeActionType.Delete
 
-                        Dim originalValue =
-                            If(node.Value, String.Empty)
+                            Dim originalValue =
+                                If(node.Value, String.Empty)
 
-                        Dim deletedNodeCount =
-                            CountNodes(node)
+                            Dim deletedNodeCount =
+                                CountNodes(node)
 
-                        If Not parent.Children.Remove(node) Then
+                            ' Knoten einschließlich Unterstruktur
+                            ' transaktional entfernen.
+                            '
+                            ' Die ursprüngliche Position wird
+                            ' für einen möglichen Rollback gespeichert.
+                            transaction.RemoveNode(node)
+
+                            result.Changes += 1
+
+                            result.Messages.Add(
+                                New RuleMessage With {
+                                    .RecordId = recordId,
+                                    .Message =
+                                        $"{node.Tag} '{originalValue}' einschließlich " &
+                                        $"{deletedNodeCount - 1} Unterknoten gelöscht"
+                                })
+
+            ' ---------------------------------
+            ' REPLACE
+            ' ---------------------------------
+
+                        Case NodeActionType.Replace
+
+                            Dim originalValue =
+                                If(node.Value, String.Empty)
+
+                            Dim newValue =
+                                If(item.NewValue, String.Empty)
+
+                            If String.Equals(
+                                originalValue,
+                                newValue,
+                                StringComparison.Ordinal) Then
+
+                                Continue For
+
+                            End If
+
+                            ' Ersetzung im Undo-Journal registrieren.
+                            transaction.SetValue(
+                                node,
+                                newValue)
+
+                            result.Changes += 1
+
+                            result.Messages.Add(
+                                New RuleMessage With {
+                                    .RecordId = recordId,
+                                    .Message =
+                                        $"{node.Tag}: '{originalValue}' → '{newValue}'"
+                                })
+
+                        Case Else
 
                             Throw New InvalidOperationException(
-                                "Der GEDCOM-Knoten konnte nicht entfernt werden.")
+                                "Unbekannte Knotenaktion.")
 
-                        End If
+                    End Select
 
-                        ' Parent-Referenz zurücksetzen.
-                        node.Parent = Nothing
+                    ' -----------------------------------------
+                    ' Test-Hook:
+                    ' Nach erfolgreicher Änderung aufrufen.
+                    ' -----------------------------------------
 
-                        result.Changes += 1
+                    AfterChangeForTesting?.Invoke(
+                        result.Changes)
+                Next
 
-                        result.Messages.Add(
-                            New RuleMessage With {
-                                .RecordId = recordId,
-                                .Message =
-                                    $"{node.Tag} '{originalValue}' einschließlich " &
-                                    $"{deletedNodeCount - 1} Unterknoten gelöscht"
-                            })
+                ' =========================================
+                ' 10. Transaktion bestätigen
+                ' =========================================
 
-                    ' ---------------------------------
-                    ' REPLACE
-                    ' ---------------------------------
+                ' Commit erfolgt ausschließlich dann,
+                ' wenn alle Änderungen erfolgreich waren.
+                transaction.Commit()
 
-                    Case NodeActionType.Replace
-
-                        Dim originalValue =
-                            If(node.Value, String.Empty)
-
-                        Dim newValue =
-                            If(item.NewValue, String.Empty)
-
-                        If String.Equals(
-                            originalValue,
-                            newValue,
-                            StringComparison.Ordinal) Then
-
-                            Continue For
-
-                        End If
-
-                        node.Value =
-                            newValue
-
-                        result.Changes += 1
-
-                        result.Messages.Add(
-                            New RuleMessage With {
-                                .RecordId = recordId,
-                                .Message =
-                                    $"{node.Tag}: '{originalValue}' → '{newValue}'"
-                            })
-
-                End Select
-
-            Next
+            End Using
 
             ' =========================================
-            ' 10. Vorschau nach Ausführung entwerten
+            ' 11. Vorschau entwerten
             ' =========================================
 
             preview.IsConfirmed = False
 
             Return result
-
         End Function
 
         ''' <summary>

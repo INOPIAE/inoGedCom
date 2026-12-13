@@ -1382,4 +1382,864 @@ Public Class GedcomNodeTransformationRuleTests
             [Is].Not.Null)
 
     End Sub
+
+    ' ============================================================
+    ' Integrationstest:
+    ' Rollback nach Fehler während ExecuteConfirmed()
+    '
+    ' Ablauf:
+    ' 1. Drei IDNO-Knoten erstellen.
+    ' 2. Kontrolllauf durchführen.
+    ' 3. Ausführung bestätigen.
+    ' 4. Ersten IDNO-Knoten löschen.
+    ' 5. Absichtlich eine Ausnahme auslösen.
+    ' 6. Automatischen Rollback prüfen.
+    '
+    ' Erwartung:
+    ' - Alle IDNO-Knoten bleiben erhalten.
+    ' - Ursprüngliche Reihenfolge bleibt erhalten.
+    ' - Alle Parent-Referenzen bleiben korrekt.
+    ' - Unterknoten bleiben erhalten.
+    ' - Keine teilweise Löschung bleibt bestehen.
+    ' ============================================================
+
+    <Test>
+    Public Sub Execute_Should_Rollback_After_Forced_Exception()
+
+        ' =========================================
+        ' 1. GEDCOM-Dokument vorbereiten
+        ' =========================================
+
+        Dim document As New GedcomDocument()
+
+        Dim indi As New GedcomRecord With {
+            .Level = 0,
+            .Tag = "INDI",
+            .XRefId = "@I123@"
+        }
+
+        Dim idno1 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-111"
+        }
+
+        Dim idno2 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-222"
+        }
+
+        Dim idno3 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-333"
+        }
+
+        ' Unterknoten anlegen.
+
+        Dim typeNode As New GedcomNode With {
+            .Level = 2,
+            .Tag = "TYPE",
+            .Value = "GEDBAS"
+        }
+
+        idno1.AddChild(typeNode)
+
+        ' Ursprüngliche Reihenfolge.
+
+        indi.AddChild(idno1)
+        indi.AddChild(idno2)
+        indi.AddChild(idno3)
+
+        document.Records.Add(indi)
+
+        ' =========================================
+        ' 2. Regeldefinition erstellen
+        ' =========================================
+
+        Dim definition As New NodeRuleDefinition With {
+            .IsEnabled = True,
+            .TargetTag = "IDNO",
+            .SearchPattern = "ABC-*",
+            .MatchType = NodeMatchType.Equals,
+            .ActionType = NodeActionType.Delete,
+            .IgnoreCase = True
+        }
+
+        ' =========================================
+        ' 3. Kontrolllauf durchführen
+        ' =========================================
+
+        Dim previewService As New NodeRulePreviewService()
+
+        Dim preview =
+            previewService.Analyze(
+                document,
+                definition)
+
+        Assert.That(
+            preview.MatchCount,
+            [Is].EqualTo(3))
+
+        Assert.That(
+            preview.TotalDeleteNodeCount,
+            [Is].EqualTo(4))
+
+        ' =========================================
+        ' 4. Ausführung bestätigen
+        ' =========================================
+
+        preview.IsConfirmed = True
+
+        ' =========================================
+        ' 5. Fehler nach erster Änderung erzwingen
+        ' =========================================
+
+        Dim rule As New GedcomNodeTransformationRule()
+
+        Dim changeCountBeforeFailure As Integer = 0
+
+        rule.AfterChangeForTesting =
+            Sub(changeCount)
+
+                changeCountBeforeFailure = changeCount
+
+                If changeCount = 1 Then
+
+                    Throw New InvalidOperationException(
+                        "Simulierter Fehler nach erster Löschung.")
+
+                End If
+
+            End Sub
+
+        ' =========================================
+        ' 6. Ausführung starten
+        ' =========================================
+
+        Dim exception =
+            Assert.Throws(Of InvalidOperationException)(
+                Sub()
+                    rule.ExecuteConfirmed(
+                        document,
+                        definition,
+                        preview)
+                End Sub)
+
+        ' =========================================
+        ' 7. Ausnahme überprüfen
+        ' =========================================
+
+        Assert.That(
+            exception.Message,
+            Does.Contain(
+                "Simulierter Fehler"))
+
+        Assert.That(
+            changeCountBeforeFailure,
+            [Is].EqualTo(1))
+
+        ' =========================================
+        ' 8. Rollback überprüfen
+        ' =========================================
+
+        ' Alle drei IDNO-Knoten müssen
+        ' wieder vorhanden sein.
+
+        Assert.That(
+            indi.Children.Count,
+            [Is].EqualTo(3))
+
+        Assert.That(
+            indi.Children.Contains(idno1),
+            [Is].True)
+
+        Assert.That(
+            indi.Children.Contains(idno2),
+            [Is].True)
+
+        Assert.That(
+            indi.Children.Contains(idno3),
+            [Is].True)
+
+        ' =========================================
+        ' 9. Ursprüngliche Reihenfolge prüfen
+        ' =========================================
+
+        Assert.That(
+            indi.Children(0),
+            [Is].SameAs(idno1))
+
+        Assert.That(
+            indi.Children(1),
+            [Is].SameAs(idno2))
+
+        Assert.That(
+            indi.Children(2),
+            [Is].SameAs(idno3))
+
+        ' =========================================
+        ' 10. Ursprüngliche Werte prüfen
+        ' =========================================
+
+        Assert.That(
+            idno1.Value,
+            [Is].EqualTo("ABC-111"))
+
+        Assert.That(
+            idno2.Value,
+            [Is].EqualTo("ABC-222"))
+
+        Assert.That(
+            idno3.Value,
+            [Is].EqualTo("ABC-333"))
+
+        ' =========================================
+        ' 11. Parent-Referenzen prüfen
+        ' =========================================
+
+        Assert.That(
+            idno1.Parent,
+            [Is].SameAs(indi))
+
+        Assert.That(
+            idno2.Parent,
+            [Is].SameAs(indi))
+
+        Assert.That(
+            idno3.Parent,
+            [Is].SameAs(indi))
+
+        ' =========================================
+        ' 12. Unterknoten prüfen
+        ' =========================================
+
+        Assert.That(
+            idno1.Children.Count,
+            [Is].EqualTo(1))
+
+        Assert.That(
+            idno1.FindFirstChild("TYPE"),
+            [Is].SameAs(typeNode))
+
+        Assert.That(
+            typeNode.Parent,
+            [Is].SameAs(idno1))
+
+        ' =========================================
+        ' 13. Dokument-Fingerabdruck prüfen
+        ' =========================================
+
+        Assert.That(
+            previewService.IsPreviewCurrent(
+                document,
+                preview),
+            [Is].True)
+
+    End Sub
+
+    ' ============================================================
+    ' Clear: Mehrere IDNO-Werte erfolgreich leeren
+    ' ============================================================
+
+    <Test>
+    Public Sub Execute_Should_Clear_Multiple_Idno_Values()
+
+        Dim document As New GedcomDocument()
+
+        Dim indi As New GedcomRecord With {
+            .Level = 0,
+            .Tag = "INDI",
+            .XRefId = "@I123@"
+        }
+
+        Dim idno1 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-111"
+        }
+
+        Dim idno2 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-222"
+        }
+
+        Dim idno3 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "XYZ-333"
+        }
+
+        indi.AddChild(idno1)
+        indi.AddChild(idno2)
+        indi.AddChild(idno3)
+
+        document.Records.Add(indi)
+
+        Dim definition =
+            CreateDefinition(
+                "ABC-*",
+                NodeActionType.Clear)
+
+        Dim preview =
+            CreateConfirmedPreview(
+                document,
+                definition)
+
+        Assert.That(preview.MatchCount, [Is].EqualTo(2))
+
+        Dim rule As New GedcomNodeTransformationRule()
+
+        Dim result =
+            rule.ExecuteConfirmed(
+                document,
+                definition,
+                preview)
+
+        Assert.Multiple(
+            Sub()
+                Assert.That(idno1.Value, [Is].EqualTo(""))
+                Assert.That(idno2.Value, [Is].EqualTo(""))
+                Assert.That(idno3.Value, [Is].EqualTo("XYZ-333"))
+
+                Assert.That(indi.Children.Count, [Is].EqualTo(3))
+                Assert.That(result.Changes, [Is].EqualTo(2))
+                Assert.That(result.Messages.Count, [Is].EqualTo(2))
+                Assert.That(preview.IsConfirmed, [Is].False)
+            End Sub)
+
+    End Sub
+
+    ' ============================================================
+    ' Clear: Nicht ausgewählte Treffer bleiben unverändert
+    ' ============================================================
+
+    <Test>
+    Public Sub Execute_Should_Clear_Only_Selected_Items()
+
+        Dim document As New GedcomDocument()
+
+        Dim indi As New GedcomRecord With {
+            .Level = 0,
+            .Tag = "INDI",
+            .XRefId = "@I123@"
+        }
+
+        Dim idno1 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-111"
+        }
+
+        Dim idno2 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-222"
+        }
+
+        indi.AddChild(idno1)
+        indi.AddChild(idno2)
+
+        document.Records.Add(indi)
+
+        Dim definition =
+            CreateDefinition(
+                "ABC-*",
+                NodeActionType.Clear)
+
+        Dim preview =
+            CreateConfirmedPreview(
+                document,
+                definition)
+
+        Assert.That(preview.MatchCount, [Is].EqualTo(2))
+
+        ' Zweiten Treffer abwählen.
+        preview.Items(1).IsSelected = False
+
+        Dim rule As New GedcomNodeTransformationRule()
+
+        Dim result =
+            rule.ExecuteConfirmed(
+                document,
+                definition,
+                preview)
+
+        Assert.Multiple(
+            Sub()
+                Assert.That(idno1.Value, [Is].EqualTo(""))
+                Assert.That(idno2.Value, [Is].EqualTo("ABC-222"))
+
+                Assert.That(result.Changes, [Is].EqualTo(1))
+                Assert.That(preview.IsConfirmed, [Is].False)
+            End Sub)
+
+    End Sub
+
+    ' ============================================================
+    ' Replace: Mehrere Werte mit {1} ersetzen
+    ' ============================================================
+
+    <Test>
+    Public Sub Execute_Should_Replace_Multiple_Idno_Values()
+
+        Dim document As New GedcomDocument()
+
+        Dim indi As New GedcomRecord With {
+            .Level = 0,
+            .Tag = "INDI",
+            .XRefId = "@I123@"
+        }
+
+        Dim idno1 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-111"
+        }
+
+        Dim idno2 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-222"
+        }
+
+        Dim idno3 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "XYZ-333"
+        }
+
+        indi.AddChild(idno1)
+        indi.AddChild(idno2)
+        indi.AddChild(idno3)
+
+        document.Records.Add(indi)
+
+        Dim definition =
+            CreateDefinition(
+                "ABC-*",
+                NodeActionType.Replace,
+                "NEW-{1}")
+
+        Dim preview =
+            CreateConfirmedPreview(
+                document,
+                definition)
+
+        Assert.That(preview.MatchCount, [Is].EqualTo(2))
+
+        Dim rule As New GedcomNodeTransformationRule()
+
+        Dim result =
+            rule.ExecuteConfirmed(
+                document,
+                definition,
+                preview)
+
+        Assert.Multiple(
+            Sub()
+                Assert.That(idno1.Value, [Is].EqualTo("NEW-111"))
+                Assert.That(idno2.Value, [Is].EqualTo("NEW-222"))
+                Assert.That(idno3.Value, [Is].EqualTo("XYZ-333"))
+
+                Assert.That(indi.Children.Count, [Is].EqualTo(3))
+                Assert.That(result.Changes, [Is].EqualTo(2))
+                Assert.That(result.Messages.Count, [Is].EqualTo(2))
+                Assert.That(preview.IsConfirmed, [Is].False)
+            End Sub)
+
+    End Sub
+
+    ' ============================================================
+    ' Replace: Unterknoten bleiben vollständig erhalten
+    ' ============================================================
+
+    <Test>
+    Public Sub Execute_Should_Replace_And_Preserve_Child_Hierarchy()
+
+        Dim document As New GedcomDocument()
+
+        Dim indi As New GedcomRecord With {
+            .Level = 0,
+            .Tag = "INDI",
+            .XRefId = "@I123@"
+        }
+
+        Dim idno As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-123"
+        }
+
+        Dim typeNode As New GedcomNode With {
+            .Level = 2,
+            .Tag = "TYPE",
+            .Value = "GEDBAS"
+        }
+
+        Dim noteNode As New GedcomNode With {
+            .Level = 2,
+            .Tag = "NOTE",
+            .Value = "Externe Kennung"
+        }
+
+        Dim contNode As New GedcomNode With {
+            .Level = 3,
+            .Tag = "CONT",
+            .Value = "Importiert aus Altdaten"
+        }
+
+        noteNode.AddChild(contNode)
+
+        idno.AddChild(typeNode)
+        idno.AddChild(noteNode)
+
+        indi.AddChild(idno)
+
+        document.Records.Add(indi)
+
+        Dim definition =
+            CreateDefinition(
+                "ABC-*",
+                NodeActionType.Replace,
+                "NEW-{1}")
+
+        Dim preview =
+            CreateConfirmedPreview(
+                document,
+                definition)
+
+        Assert.That(
+            preview.Items(0).ChildNodeCount,
+            [Is].EqualTo(3))
+
+        Dim rule As New GedcomNodeTransformationRule()
+
+        Dim result =
+            rule.ExecuteConfirmed(
+                document,
+                definition,
+                preview)
+
+        Assert.Multiple(
+            Sub()
+                Assert.That(idno.Value, [Is].EqualTo("NEW-123"))
+
+                Assert.That(idno.Children.Count, [Is].EqualTo(2))
+
+                Assert.That(
+                    idno.FindFirstChild("TYPE"),
+                    [Is].SameAs(typeNode))
+
+                Assert.That(
+                    idno.FindFirstChild("NOTE"),
+                    [Is].SameAs(noteNode))
+
+                Assert.That(
+                    noteNode.FindFirstChild("CONT"),
+                    [Is].SameAs(contNode))
+
+                Assert.That(typeNode.Parent, [Is].SameAs(idno))
+                Assert.That(noteNode.Parent, [Is].SameAs(idno))
+                Assert.That(contNode.Parent, [Is].SameAs(noteNode))
+
+                Assert.That(result.Changes, [Is].EqualTo(1))
+                Assert.That(preview.IsConfirmed, [Is].False)
+            End Sub)
+
+    End Sub
+
+    ' ============================================================
+    ' DELETE: Mehrere passende IDNO-Knoten löschen
+    '
+    ' Erwartung:
+    ' - ABC-111 und ABC-222 werden gelöscht.
+    ' - XYZ-333 bleibt erhalten.
+    ' - Änderungen werden committed.
+    ' - Vorschau wird entwertet.
+    ' ============================================================
+
+    <Test>
+    Public Sub Execute_Should_Delete_Multiple_Idno_Nodes()
+
+        Dim document As New GedcomDocument()
+
+        Dim indi As New GedcomRecord With {
+            .Level = 0,
+            .Tag = "INDI",
+            .XRefId = "@I123@"
+        }
+
+        Dim idno1 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-111"
+        }
+
+        Dim idno2 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-222"
+        }
+
+        Dim idno3 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "XYZ-333"
+        }
+
+        indi.AddChild(idno1)
+        indi.AddChild(idno2)
+        indi.AddChild(idno3)
+
+        document.Records.Add(indi)
+
+        Dim definition =
+            CreateDefinition(
+                "ABC-*",
+                NodeActionType.Delete)
+
+        Dim preview =
+            CreateConfirmedPreview(
+                document,
+                definition)
+
+        Assert.That(
+            preview.MatchCount,
+            [Is].EqualTo(2))
+
+        Dim rule As New GedcomNodeTransformationRule()
+
+        Dim result =
+            rule.ExecuteConfirmed(
+                document,
+                definition,
+                preview)
+
+        Assert.Multiple(
+            Sub()
+
+                Assert.That(
+                    indi.Children.Contains(idno1),
+                    [Is].False)
+
+                Assert.That(
+                    indi.Children.Contains(idno2),
+                    [Is].False)
+
+                Assert.That(
+                    indi.Children.Contains(idno3),
+                    [Is].True)
+
+                Assert.That(
+                    indi.Children.Count,
+                    [Is].EqualTo(1))
+
+                Assert.That(
+                    indi.Children(0),
+                    [Is].SameAs(idno3))
+
+                Assert.That(
+                    result.Changes,
+                    [Is].EqualTo(2))
+
+                Assert.That(
+                    result.Messages.Count,
+                    [Is].EqualTo(2))
+
+                Assert.That(
+                    preview.IsConfirmed,
+                    [Is].False)
+
+            End Sub)
+
+    End Sub
+
+    ' ============================================================
+    ' DELETE: Nur ausgewählte Treffer löschen
+    ' ============================================================
+
+    <Test>
+    Public Sub Execute_Should_Delete_Only_Selected_Items()
+
+        Dim document As New GedcomDocument()
+
+        Dim indi As New GedcomRecord With {
+            .Level = 0,
+            .Tag = "INDI",
+            .XRefId = "@I123@"
+        }
+
+        Dim idno1 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-111"
+        }
+
+        Dim idno2 As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-222"
+        }
+
+        indi.AddChild(idno1)
+        indi.AddChild(idno2)
+
+        document.Records.Add(indi)
+
+        Dim definition =
+            CreateDefinition(
+                "ABC-*",
+                NodeActionType.Delete)
+
+        Dim preview =
+            CreateConfirmedPreview(
+                document,
+                definition)
+
+        Assert.That(
+            preview.MatchCount,
+            [Is].EqualTo(2))
+
+        ' Zweiten Treffer abwählen.
+        preview.Items(1).IsSelected = False
+
+        Dim rule As New GedcomNodeTransformationRule()
+
+        Dim result =
+            rule.ExecuteConfirmed(
+                document,
+                definition,
+                preview)
+
+        Assert.Multiple(
+            Sub()
+
+                Assert.That(
+                    indi.Children.Contains(idno1),
+                    [Is].False)
+
+                Assert.That(
+                    indi.Children.Contains(idno2),
+                    [Is].True)
+
+                Assert.That(
+                    idno2.Value,
+                    [Is].EqualTo("ABC-222"))
+
+                Assert.That(
+                    result.Changes,
+                    [Is].EqualTo(1))
+
+                Assert.That(
+                    preview.IsConfirmed,
+                    [Is].False)
+
+            End Sub)
+
+    End Sub
+
+    ' ============================================================
+    ' DELETE: Vollständigen Teilbaum entfernen
+    ' ============================================================
+
+    <Test>
+    Public Sub Execute_Should_Delete_Complete_Subtree()
+
+        Dim document As New GedcomDocument()
+
+        Dim indi As New GedcomRecord With {
+            .Level = 0,
+            .Tag = "INDI",
+            .XRefId = "@I123@"
+        }
+
+        Dim idno As New GedcomNode With {
+            .Level = 1,
+            .Tag = "IDNO",
+            .Value = "ABC-123"
+        }
+
+        Dim typeNode As New GedcomNode With {
+            .Level = 2,
+            .Tag = "TYPE",
+            .Value = "GEDBAS"
+        }
+
+        Dim noteNode As New GedcomNode With {
+            .Level = 2,
+            .Tag = "NOTE",
+            .Value = "Externe Kennung"
+        }
+
+        Dim contNode As New GedcomNode With {
+            .Level = 3,
+            .Tag = "CONT",
+            .Value = "Importiert aus Altdaten"
+        }
+
+        noteNode.AddChild(contNode)
+
+        idno.AddChild(typeNode)
+        idno.AddChild(noteNode)
+
+        indi.AddChild(idno)
+
+        document.Records.Add(indi)
+
+        Dim definition =
+            CreateDefinition(
+                "ABC-*",
+                NodeActionType.Delete)
+
+        Dim preview =
+            CreateConfirmedPreview(
+                document,
+                definition)
+
+        Assert.That(
+            preview.Items(0).ChildNodeCount,
+            [Is].EqualTo(3))
+
+        Assert.That(
+            preview.TotalDeleteNodeCount,
+            [Is].EqualTo(4))
+
+        Dim rule As New GedcomNodeTransformationRule()
+
+        Dim result =
+            rule.ExecuteConfirmed(
+                document,
+                definition,
+                preview)
+
+        Assert.Multiple(
+            Sub()
+
+                Assert.That(
+                    indi.FindFirstChild("IDNO"),
+                    [Is].Null)
+
+                Assert.That(
+                    indi.Children.Contains(idno),
+                    [Is].False)
+
+                Assert.That(
+                    idno.Parent,
+                    [Is].Null)
+
+                Assert.That(
+                    result.Changes,
+                    [Is].EqualTo(1))
+
+                Assert.That(
+                    result.Messages(0).Message,
+                    Does.Contain("3 Unterknoten"))
+
+            End Sub)
+
+    End Sub
+
 End Class
