@@ -1,7 +1,12 @@
 <Solution>
   <Folder Name="/.github/" />
+  <Folder Name="/.github/certificates/">
+    <File Path=".github/certificates/class3_256.crt" />
+    <File Path=".github/certificates/root_256.crt" />
+  </Folder>
   <Folder Name="/.github/workflows/">
-    <File Path="build.yml" />
+    <File Path=".github/workflows/build.yml" />
+    <File Path=".github/workflows/release.yml" />
   </Folder>
   <Folder Name="/Projektmappenelemente/">
     <File Path=".gitignore" />

@@ -60,6 +60,11 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<PlaceVariantViewModel> PlaceVariants { get; } =
         new();
 
+    public string WindowTitle =>
+    string.IsNullOrWhiteSpace(FileName)
+        ? "inoGedCom"
+        : $"inoGedCom - {System.IO.Path.GetFileName(FileName)} ({FileName})";
+
     public MainWindowViewModel(
         IFileDialogService fileDialogService)
     {
@@ -410,6 +415,11 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             StatusMessage = $"{PlaceVariants.Count} Ortsvarianten analysiert";
         }
+    }
+
+    partial void OnFileNameChanged(string value)
+    {
+        OnPropertyChanged(nameof(WindowTitle));
     }
 
     [RelayCommand]
