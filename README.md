@@ -10,4 +10,4 @@ Eine Kopie der Lizenz befindet sich in der Datei LICENSE.
 
 Quellcode: https://github.com/INOPIAE/inoGedCom
 
-Zur Installation siehe https://github.com/INOPIAE/inoGedCom/documentation/installation.md.
+Zur Installation siehe https://github.com/INOPIAE/inoGedCom/blob/master/documentation/installation.md.
