@@ -71,7 +71,7 @@ jobs:
           }
 
       # =============================================
-      # 5. NUnit-Tests ausführen
+      # 5. VB.NET Core NUnit-Tests ausführen
       # =============================================
 
       - name: Run NUnit tests
@@ -83,6 +83,21 @@ jobs:
 
           if ($LASTEXITCODE -ne 0) {
               throw "NUnit-Tests fehlgeschlagen."
+          }
+
+      # =============================================
+      # 5a. Avalonia UI-Tests ausführen
+      # =============================================
+
+      - name: Run Avalonia UI tests
+        run: |
+          dotnet test TestInoGedCom.UI/TestInoGedCom.UI.csproj `
+            --configuration Release `
+            --no-build `
+            --logger "trx;LogFileName=ui-test-results.trx"
+
+          if ($LASTEXITCODE -ne 0) {
+              throw "Avalonia-UI-Tests fehlgeschlagen."
           }
 
       # =============================================

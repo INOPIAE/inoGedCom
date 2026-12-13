@@ -53,6 +53,15 @@ jobs:
           --no-build
           --logger "trx;LogFileName=test-results.trx"
 
+      # Avalonia UI-Tests ausführen
+      - name: Run Avalonia UI tests
+        run: >
+          dotnet test
+          TestInoGedCom.UI/TestInoGedCom.UI.csproj
+          --configuration Release
+          --no-build
+          --logger "trx;LogFileName=ui-test-results.trx"
+
       # Testergebnisse hochladen
       - name: Upload test results
         if: always()

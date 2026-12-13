@@ -17,5 +17,6 @@
   </Folder>
   <Project Path="inoGedCom.Core/inoGedCom.Core.vbproj" />
   <Project Path="inoGedCom.UI.Avalonia/inoGedCom.UI.Avalonia.csproj" />
+  <Project Path="TestInoGedCom.UI/TestInoGedCom.UI.csproj" Id="623917e8-e17d-4b25-adab-a6895ae9d053" />
   <Project Path="TestInoGedCom/TestInoGedCom.vbproj" />
 </Solution>
