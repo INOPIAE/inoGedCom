@@ -489,6 +489,12 @@
                                 Command="{Binding PreviewNodeRuleCommand}"
                                 HorizontalAlignment="Left"
                                 Padding="20,10" />
+							
+							<Button
+                                Content="Geprüfte Änderungen ausführen"
+                                Command="{Binding ExecuteNodeRuleCommand}"
+                                IsEnabled="{Binding HasNodePreview}"
+                                Padding="20,10" />
 
                             <TextBlock
                                 Text="{Binding NodePreviewStatus}"

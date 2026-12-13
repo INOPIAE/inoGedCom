@@ -1001,4 +1001,156 @@ public partial class MainWindowViewModel : ViewModelBase
             await window.ShowDialog(mainWindow);
         }
     }
+
+    /// <summary>
+    /// Führt ausschließlich zuvor geprüfte und
+    /// ausdrücklich bestätigte GEDCOM-Knotenänderungen aus.
+    /// </summary>
+    [RelayCommand]
+    private async Task ExecuteNodeRule()
+    {
+        if (_document is null)
+        {
+            StatusMessage = "Keine GEDCOM-Datei geladen.";
+            return;
+        }
+
+        if (_nodePreviewResult is null || !HasNodePreview)
+        {
+            StatusMessage =
+                "Bitte zuerst einen Kontrolllauf durchführen.";
+
+            return;
+        }
+
+        var selectedItems = _nodePreviewResult.Items
+            .Where(x => x.IsSelected)
+            .ToList();
+
+        if (selectedItems.Count == 0)
+        {
+            StatusMessage =
+                "Keine Treffer zur Verarbeitung ausgewählt.";
+
+            return;
+        }
+
+        // Die Regeldefinition wird erneut aus den
+        // aktuellen UI-Einstellungen erstellt.
+        var definition = CreateNodeRuleDefinition();
+
+        // Vor dem Bestätigungsdialog prüfen, ob
+        // Dokument und Regelkonfiguration unverändert sind.
+        var previewService = new NodeRulePreviewService();
+
+        if (!previewService.IsPreviewCurrent(
+                _document,
+                _nodePreviewResult))
+        {
+            InvalidateNodePreview();
+
+            StatusMessage =
+                "Das Dokument wurde verändert. " +
+                "Bitte den Kontrolllauf wiederholen.";
+
+            return;
+        }
+
+        if (!string.Equals(
+                previewService.CalculateRuleFingerprint(definition),
+                _nodePreviewResult.RuleFingerprint,
+                StringComparison.Ordinal))
+        {
+            InvalidateNodePreview();
+
+            StatusMessage =
+                "Die Regelkonfiguration wurde verändert. " +
+                "Bitte den Kontrolllauf wiederholen.";
+
+            return;
+        }
+
+        // Tatsächlich ausgewählte Unterknoten zählen.
+        int selectedChildCount =
+            selectedItems.Sum(x => x.ChildNodeCount);
+
+        int totalDeleteNodes =
+            definition.ActionType == NodeActionType.Delete
+                ? selectedItems.Count + selectedChildCount
+                : 0;
+
+        // Hauptfenster ermitteln.
+        if (Application.Current?.ApplicationLifetime
+            is not IClassicDesktopStyleApplicationLifetime desktop ||
+            desktop.MainWindow is null)
+        {
+            StatusMessage =
+                "Das Hauptfenster konnte nicht ermittelt werden.";
+
+            return;
+        }
+
+        // Ausdrückliche Benutzerbestätigung einholen.
+        var confirmWindow = new ConfirmNodeChangesWindow(
+            selectedItems.Count,
+            totalDeleteNodes,
+            definition.ActionType == NodeActionType.Delete);
+
+        bool confirmed =
+            await confirmWindow.ShowDialog<bool>(
+                desktop.MainWindow);
+
+        if (!confirmed)
+        {
+            StatusMessage = "Ausführung abgebrochen.";
+            return;
+        }
+
+        try
+        {
+            // Erst nach der Bestätigung freigeben.
+            _nodePreviewResult.IsConfirmed = true;
+
+            var rule = new GedcomNodeTransformationRule();
+
+            // Die Core-Regel prüft unmittelbar vor
+            // der Ausführung erneut alle Fingerabdrücke
+            // und die Integrität der Trefferliste.
+            var result = rule.ExecuteConfirmed(
+                _document,
+                definition,
+                _nodePreviewResult);
+
+            AppendLog("");
+            AppendLog("=== Spezielle GEDCOM-Regel ausgeführt ===");
+
+            foreach (var message in result.Messages)
+            {
+                AppendLog(
+                    $"{message.RecordId}: {message.Message}");
+            }
+
+            AppendLog(
+                $"Gesamt: {result.Changes} Änderungen");
+
+            StatusMessage =
+                $"{result.Changes} spezielle Änderungen durchgeführt.";
+
+            // Vorschau nach Ausführung verwerfen.
+            InvalidateNodePreview();
+
+            // Ortsanalyse aktualisieren.
+            AnalyzePlacesInternal(false);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage =
+                $"Fehler bei der Regelausführung: {ex.Message}";
+
+            AppendLog(
+                $"FEHLER spezielle Regel: {ex.Message}");
+
+            InvalidateNodePreview();
+        }
+    }
 }

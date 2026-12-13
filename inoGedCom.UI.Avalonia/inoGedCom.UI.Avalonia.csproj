@@ -37,6 +37,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Update="Views\ConfirmNodeChangesWindow.axaml.cs">
+      <DependentUpon>ConfirmNodeChangesWindow.axaml</DependentUpon>
+    </Compile>
     <Compile Update="Views\AboutWindow.axaml.cs">
       <DependentUpon>AboutWindow.axaml</DependentUpon>
     </Compile>

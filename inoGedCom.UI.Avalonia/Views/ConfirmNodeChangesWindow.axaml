@@ -1,0 +1,49 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="inoGedCom.UI.Avalonia.Views.ConfirmNodeChangesWindow"
+    Title="GEDCOM-Änderungen bestätigen"
+    Width="480"
+    SizeToContent="Height"
+    MinHeight="220"
+    CanResize="False"
+    WindowStartupLocation="CenterOwner">
+
+	<StackPanel Margin="20"
+                Spacing="15">
+
+		<TextBlock
+            Text="Geprüfte GEDCOM-Änderungen ausführen?"
+            FontSize="18"
+            FontWeight="Bold"
+            TextWrapping="Wrap" />
+
+		<TextBlock
+            Name="MessageText"
+            TextWrapping="Wrap" />
+
+		<TextBlock
+            Text="Beim Löschen werden auch sämtliche Unterknoten entfernt. Die ursprüngliche GEDCOM-Datei bleibt bis zum Speichern unverändert."
+            TextWrapping="Wrap" />
+
+		<StackPanel
+            Orientation="Horizontal"
+            HorizontalAlignment="Right"
+            Spacing="10">
+
+			<Button
+                Content="Abbrechen"
+                Padding="15,8"
+                Click="Cancel_Click" />
+
+			<Button
+                Name="ConfirmButton"
+                Content="Änderungen ausführen"
+                Padding="15,8"
+                Click="Confirm_Click" />
+
+		</StackPanel>
+
+	</StackPanel>
+
+</Window>
