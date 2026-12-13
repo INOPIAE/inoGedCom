@@ -19,8 +19,6 @@
 
     <Window.Styles>
 
-        <!-- Buttons der unteren Aktionsleiste -->
-
         <Style Selector="Button.bottomAction">
 
             <Setter Property="Padding"
@@ -44,273 +42,306 @@
     <!-- ====================================== -->
 
     <Grid Margin="20"
-          RowDefinitions="Auto,Auto,2*,*,Auto,Auto">
+          RowDefinitions="*,Auto">
 
         <!-- ====================================== -->
-        <!-- Statistik -->
+        <!-- TabControl -->
         <!-- ====================================== -->
 
-        <GroupBox Grid.Row="0"
-                  Header="Statistik">
+        <TabControl Grid.Row="0">
 
-            <Grid Margin="10"
-                  ColumnDefinitions="150,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto">
+            <!-- ================================== -->
+            <!-- TAB 1: Allgemeines -->
+            <!-- ================================== -->
 
-                <TextBlock Grid.Row="0"
-                           Grid.Column="0"
-                           Text="Version:" />
+            <TabItem Header="Allgemeines">
 
-                <TextBlock Grid.Row="0"
-                           Grid.Column="1"
-                           Text="{Binding Version}" />
+                <Grid Margin="10"
+                      RowDefinitions="Auto,Auto,*,Auto">
 
-                <TextBlock Grid.Row="1"
-                           Grid.Column="0"
-                           Text="Personen:" />
+                    <!-- Statistik -->
 
-                <TextBlock Grid.Row="1"
-                           Grid.Column="1"
-                           Text="{Binding Individuals}" />
+                    <GroupBox Grid.Row="0"
+                              Header="Statistik">
 
-                <TextBlock Grid.Row="2"
-                           Grid.Column="0"
-                           Text="Familien:" />
+                        <Grid Margin="10"
+                              ColumnDefinitions="150,*"
+                              RowDefinitions="Auto,Auto,Auto,Auto">
 
-                <TextBlock Grid.Row="2"
-                           Grid.Column="1"
-                           Text="{Binding Families}" />
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="0"
+                                       Text="Version:" />
 
-                <TextBlock Grid.Row="3"
-                           Grid.Column="0"
-                           Text="Quellen:" />
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="1"
+                                       Text="{Binding Version}" />
 
-                <TextBlock Grid.Row="3"
-                           Grid.Column="1"
-                           Text="{Binding Sources}" />
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="0"
+                                       Text="Personen:" />
 
-            </Grid>
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="1"
+                                       Text="{Binding Individuals}" />
 
-        </GroupBox>
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="0"
+                                       Text="Familien:" />
+
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="1"
+                                       Text="{Binding Families}" />
+
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="0"
+                                       Text="Quellen:" />
+
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="1"
+                                       Text="{Binding Sources}" />
+
+                        </Grid>
+
+                    </GroupBox>
+
+                    <!-- Regeln -->
+
+                    <GroupBox Grid.Row="1"
+                              Margin="0,10,0,0"
+                              Header="Regeln">
+
+                        <Grid RowDefinitions="Auto,Auto">
+
+                            <ScrollViewer Grid.Row="0"
+                                          MaxHeight="180"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+
+                                <ItemsControl ItemsSource="{Binding Rules}">
+
+                                    <ItemsControl.ItemTemplate>
+
+                                        <DataTemplate>
+
+                                            <CheckBox IsChecked="{Binding IsEnabled}">
+
+                                                <StackPanel>
+
+                                                    <TextBlock
+                                                        Text="{Binding Name}" />
+
+                                                    <TextBlock
+                                                        Text="{Binding Description}"
+                                                        FontSize="11"
+                                                        Opacity="0.7"
+                                                        TextWrapping="Wrap" />
+
+                                                </StackPanel>
+
+                                            </CheckBox>
+
+                                        </DataTemplate>
+
+                                    </ItemsControl.ItemTemplate>
+
+                                </ItemsControl>
+
+                            </ScrollViewer>
+
+                            <!-- Regelauswahl -->
+
+                            <StackPanel Grid.Row="1"
+                                        Margin="5,10,0,5"
+                                        Orientation="Horizontal"
+                                        Spacing="10">
+
+                                <Button
+                                    Content="Alle Regeln auswählen"
+                                    Command="{Binding SelectAllRulesCommand}"
+                                    Padding="15,8" />
+
+                                <Button
+                                    Content="Alle Regeln abwählen"
+                                    Command="{Binding DeselectAllRulesCommand}"
+                                    Padding="15,8" />
+
+                            </StackPanel>
+
+                        </Grid>
+
+                    </GroupBox>
+
+                    <!-- Status / Protokoll -->
+
+                    <GroupBox Grid.Row="2"
+                              Margin="0,10,0,0"
+                              Header="Status / Protokoll">
+
+                    <TextBox
+                        Margin="5"
+                        Text="{Binding LogText}"
+                        IsReadOnly="True"
+                        AcceptsReturn="True"
+                        TextWrapping="Wrap"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+
+                    </GroupBox>
+
+                    <!-- Statusmeldung -->
+
+                    <TextBlock Grid.Row="3"
+                               Margin="0,10,0,0"
+                               Text="{Binding StatusMessage}"
+                               FontWeight="SemiBold" />
+
+                </Grid>
+
+            </TabItem>
+
+            <!-- ================================== -->
+            <!-- TAB 2: Ortssuche -->
+            <!-- ================================== -->
+
+            <TabItem Header="Ortssuche">
+
+                <Grid Margin="10"
+                      RowDefinitions="*,Auto">
+
+                    <!-- Ortsanalyse -->
+
+                    <DataGrid Grid.Row="0"
+                              ItemsSource="{Binding PlaceVariants}"
+                              AutoGenerateColumns="False"
+                              Margin="5">
+
+                        <DataGrid.Columns>
+
+                            <DataGridCheckBoxColumn
+                                Header="Auswahl"
+                                Binding="{Binding IsSelected}"
+                                Width="80" />
+
+                            <DataGridTextColumn
+                                Header="Variante"
+                                Binding="{Binding Variante}"
+                                IsReadOnly="True"
+                                Width="3*" />
+
+                            <DataGridTextColumn
+                                Header="Korrektur"
+                                Binding="{Binding Korrekturwert}"
+                                Width="3*" />
+
+                            <DataGridTextColumn
+                                Header="Ersetzung"
+                                Binding="{Binding Ersetzungswert}"
+                                Width="3*" />
+
+                            <DataGridTextColumn
+                                Header="_LOC"
+                                Binding="{Binding LocId}"
+                                IsReadOnly="True"
+                                Width="*" />
+
+                            <DataGridTextColumn
+                                Header="Ortsdefinition"
+                                Binding="{Binding Ortsdefinition}"
+                                IsReadOnly="True"
+                                Width="2*" />
+
+                            <DataGridTextColumn
+                                Header="Anzahl"
+                                Binding="{Binding Anzahl}"
+                                IsReadOnly="True"
+                                Width="100" />
+
+                            <DataGridCheckBoxColumn
+                                Header="RESI"
+                                Binding="{Binding IstResiMitKomma}"
+                                IsReadOnly="True"
+                                Width="80" />
+
+                            <DataGridCheckBoxColumn
+                                Header="Definition"
+                                Binding="{Binding NurDefinition}"
+                                IsReadOnly="True"
+                                Width="100" />
+
+                            <DataGridCheckBoxColumn
+                                Header="Split"
+                                Binding="{Binding SplitResidence}"
+                                Width="80" />
+
+                            <DataGridCheckBoxColumn
+                                Header="1 Ort / n Adressen"
+                                Binding="{Binding SplitOneTownMultipleAddresses}"
+                                Width="80" />
+
+                        </DataGrid.Columns>
+
+                    </DataGrid>
+
+                    <!-- Ortszuordnungen -->
+
+                    <StackPanel Grid.Row="1"
+                                Margin="5,10,5,5"
+                                Orientation="Horizontal"
+                                Spacing="10">
+
+                        <Button
+                            Content="Alle auswählen"
+                            Command="{Binding SelectAllPlacesCommand}"
+                            Padding="15,8" />
+
+                        <Button
+                            Content="Alle abwählen"
+                            Command="{Binding DeselectAllPlacesCommand}"
+                            Padding="15,8" />
+
+                        <Button
+                            Content="Zuordnungen laden"
+                            Command="{Binding LoadPlaceMappingsCommand}"
+                            Padding="15,8" />
+
+                        <Button
+                            Content="Zuordnungen speichern"
+                            Command="{Binding SavePlaceMappingsCommand}"
+                            Padding="15,8" />
+
+                    </StackPanel>
+
+                </Grid>
+
+            </TabItem>
+
+            <!-- ================================== -->
+            <!-- TAB 3: Spezielle Regeln -->
+            <!-- ================================== -->
+
+            <TabItem Header="Spezielle Regeln">
+
+                <Grid Margin="10">
+
+                    <!--
+                    Dieser Bereich bleibt zunächst leer.
+
+                    Hier können später spezielle
+                    GEDCOM-Regeln und Einstellungen
+                    ergänzt werden.
+                    -->
+
+                </Grid>
+
+            </TabItem>
+
+        </TabControl>
 
         <!-- ====================================== -->
-        <!-- Regeln -->
+        <!-- Globale untere Buttonleiste -->
         <!-- ====================================== -->
 
-        <GroupBox Grid.Row="1"
-                  Margin="0,5,0,0"
-                  Header="Regeln">
-
-            <Grid RowDefinitions="*,Auto">
-
-                <ScrollViewer Grid.Row="0"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              MaxHeight="100">
-
-                    <ItemsControl ItemsSource="{Binding Rules}">
-
-                        <ItemsControl.ItemTemplate>
-
-                            <DataTemplate>
-
-                                <CheckBox IsChecked="{Binding IsEnabled}">
-
-                                    <StackPanel>
-
-                                        <TextBlock
-                                            Text="{Binding Name}" />
-
-                                        <TextBlock
-                                            Text="{Binding Description}"
-                                            FontSize="11"
-                                            Opacity="0.7"
-                                            TextWrapping="Wrap" />
-
-                                    </StackPanel>
-
-                                </CheckBox>
-
-                            </DataTemplate>
-
-                        </ItemsControl.ItemTemplate>
-
-                    </ItemsControl>
-
-                </ScrollViewer>
-
-                <!-- Regelauswahl -->
-
-                <StackPanel Grid.Row="1"
-                            Margin="5,5,0,0"
-                            Orientation="Horizontal"
-                            Spacing="10">
-
-                    <Button
-                        Content="Alle Regeln auswählen"
-                        Command="{Binding SelectAllRulesCommand}"
-                        Width="180" />
-
-                    <Button
-                        Content="Alle Regeln abwählen"
-                        Command="{Binding DeselectAllRulesCommand}"
-                        Width="180" />
-
-                </StackPanel>
-
-            </Grid>
-
-        </GroupBox>
-
-        <!-- ====================================== -->
-        <!-- Ortsanalyse -->
-        <!-- ====================================== -->
-
-        <GroupBox Grid.Row="2"
-                  Margin="0,15,0,0"
-                  Header="Ortsanalyse">
-
-            <Grid RowDefinitions="*,Auto">
-
-                <DataGrid Grid.Row="0"
-                          ItemsSource="{Binding PlaceVariants}"
-                          AutoGenerateColumns="False"
-                          Margin="5">
-
-                    <DataGrid.Columns>
-
-                        <DataGridCheckBoxColumn
-                            Header="Auswahl"
-                            Binding="{Binding IsSelected}"
-                            Width="80" />
-
-                        <DataGridTextColumn
-                            Header="Variante"
-                            Binding="{Binding Variante}"
-                            IsReadOnly="True"
-                            Width="3*" />
-
-                        <DataGridTextColumn
-                            Header="Korrektur"
-                            Binding="{Binding Korrekturwert}"
-                            Width="3*" />
-
-                        <DataGridTextColumn
-                            Header="Ersetzung"
-                            Binding="{Binding Ersetzungswert}"
-                            Width="3*" />
-
-                        <DataGridTextColumn
-                            Header="_LOC"
-                            Binding="{Binding LocId}"
-                            IsReadOnly="True"
-                            Width="*" />
-
-                        <DataGridTextColumn
-                            Header="Ortsdefinition"
-                            Binding="{Binding Ortsdefinition}"
-                            IsReadOnly="True"
-                            Width="2*" />
-
-                        <DataGridTextColumn
-                            Header="Anzahl"
-                            Binding="{Binding Anzahl}"
-                            IsReadOnly="True"
-                            Width="100" />
-
-                        <DataGridCheckBoxColumn
-                            Header="RESI"
-                            Binding="{Binding IstResiMitKomma}"
-                            IsReadOnly="True"
-                            Width="80" />
-
-                        <DataGridCheckBoxColumn
-                            Header="Definition"
-                            Binding="{Binding NurDefinition}"
-                            IsReadOnly="True"
-                            Width="100" />
-
-                        <DataGridCheckBoxColumn
-                            Header="Split"
-                            Binding="{Binding SplitResidence}"
-                            Width="80" />
-
-                        <DataGridCheckBoxColumn
-                            Header="1 Ort / n Adressen"
-                            Binding="{Binding SplitOneTownMultipleAddresses}"
-                            Width="80" />
-
-                    </DataGrid.Columns>
-
-                </DataGrid>
-
-                <!-- Ortszuordnungen -->
-
-                <StackPanel Grid.Row="1"
-                            Margin="5"
-                            Orientation="Horizontal"
-                            Spacing="10">
-
-                    <Button
-                        Content="Alle auswählen"
-                        Command="{Binding SelectAllPlacesCommand}"
-                        Width="140" />
-
-                    <Button
-                        Content="Alle abwählen"
-                        Command="{Binding DeselectAllPlacesCommand}"
-                        Width="140" />
-
-                    <Button
-                        Content="Zuordnungen laden"
-                        Command="{Binding LoadPlaceMappingsCommand}"
-                        Width="180" />
-
-                    <Button
-                        Content="Zuordnungen speichern"
-                        Command="{Binding SavePlaceMappingsCommand}"
-                        Width="180" />
-
-                </StackPanel>
-
-            </Grid>
-
-        </GroupBox>
-
-        <!-- ====================================== -->
-        <!-- Status / Protokoll -->
-        <!-- ====================================== -->
-
-        <GroupBox Grid.Row="3"
-                  Margin="0,15,0,0"
-                  Header="Status / Protokoll">
-
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-
-                <TextBox
-                    Text="{Binding LogText}"
-                    IsReadOnly="True"
-                    AcceptsReturn="True"
-                    TextWrapping="Wrap" />
-
-            </ScrollViewer>
-
-        </GroupBox>
-
-        <!-- ====================================== -->
-        <!-- Statuszeile -->
-        <!-- ====================================== -->
-
-        <TextBlock Grid.Row="4"
-                   Margin="0,10,0,0"
-                   Text="{Binding StatusMessage}"
-                   FontWeight="SemiBold" />
-
-        <!-- ====================================== -->
-        <!-- Untere Buttonleiste -->
-        <!-- ====================================== -->
-
-        <ScrollViewer Grid.Row="5"
+        <ScrollViewer Grid.Row="1"
                       Margin="0,15,0,0"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled">

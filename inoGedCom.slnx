@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/Projektmappenelemente/">
     <File Path=".gitignore" />
+    <File Path=".marcus/deploy.md" />
     <File Path=".marcus/orte_ideen.md" />
     <File Path="LICENSE" />
     <File Path="README.md" />
